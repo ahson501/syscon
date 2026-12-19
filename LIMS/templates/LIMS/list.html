@@ -1,0 +1,132 @@
+{% extends "LIMS/base.html" %}
+{% block title %}{{ resource.title }} — TechExe LabCore{% endblock %}
+
+{% block header_actions %}
+  {% for label, url in extra_links %}
+    <a href="{{ url }}" class="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-semibold">
+      {{ label }}
+    </a>
+  {% endfor %}
+  {% if can_create %}
+    <a href="{% url 'lims:create' resource.slug %}" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-sm">
+      + New {{ resource.title }}
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">{{ resource.title }}</h1>
+    <p class="text-xs text-slate-500 mt-0.5">Showing {{ page.paginator.count }} total record{{ page.paginator.count|pluralize }}</p>
+  </div>
+</div>
+
+<!-- SEARCH & FILTER BAR -->
+<form method="get" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-5 flex flex-wrap items-end gap-3">
+  {% if resource.search %}
+    <div class="flex-1 min-w-[220px]">
+      <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Search</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Search records..."
+             class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-sky-600">
+    </div>
+  {% endif %}
+
+  {% for flt in filters %}
+    <div class="min-w-[160px]">
+      <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ flt.label }}</label>
+      <select name="{{ flt.name }}" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white">
+        <option value="">All</option>
+        {% for val, lbl in flt.options %}
+          <option value="{{ val }}" {% if flt.selected == val %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  {% endfor %}
+
+  {% if has_voided %}
+    <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 pb-2 px-1 cursor-pointer">
+      <input type="checkbox" name="show_voided" value="1" {% if show_voided %}checked{% endif %} class="rounded accent-sky-600">
+      <span>Include voided</span>
+    </label>
+  {% endif %}
+
+  <div class="flex items-center gap-2">
+    <button type="submit" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium">
+      Filter
+    </button>
+    {% if q or filters or show_voided %}
+      <a href="{% url 'lims:list' resource.slug %}" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-600 text-sm">
+        Reset
+      </a>
+    {% endif %}
+  </div>
+</form>
+
+<!-- DATA TABLE -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse text-sm">
+      <thead>
+        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          {% for h in headers %}
+            <th class="py-3 px-4">{{ h }}</th>
+          {% endfor %}
+          <th class="py-3 px-4 text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for r in rows %}
+          <tr class="hover:bg-sky-50/40 transition-colors">
+            {% for cell in r.cells %}
+              <td class="py-3 px-4 text-slate-700">
+                {% if cell.url %}
+                  <a href="{{ cell.url }}" class="font-semibold text-sky-700 hover:underline">{{ cell.label }}</a>
+                {% else %}
+                  {% with val=cell|stringformat:"s" %}
+                    {% if "OOS" in val or "LOCKED" in val or "EXPIRED" in val or "Rejected" in val %}
+                      <span class="inline-flex px-2 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-800">{{ val }}</span>
+                    {% elif "PASS" in val or "Approved" in val or "Calibrated" in val %}
+                      <span class="inline-flex px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800">{{ val }}</span>
+                    {% elif "Pending" in val or "Awaiting" in val or "LOW STOCK" in val %}
+                      <span class="inline-flex px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">{{ val }}</span>
+                    {% else %}
+                      <span>{{ cell }}</span>
+                    {% endif %}
+                  {% endwith %}
+                {% endif %}
+              </td>
+            {% endfor %}
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <a href="{{ r.url }}" class="text-xs font-semibold text-sky-600 hover:text-sky-900">Inspect &rarr;</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="{{ headers|length|add:1 }}" class="py-10 text-center text-slate-400">
+              No records matched your query.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- PAGINATION -->
+  {% if page.has_other_pages %}
+    <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-600">
+      <div>Page <span class="font-semibold">{{ page.number }}</span> of <span class="font-semibold">{{ page.paginator.num_pages }}</span></div>
+      <div class="flex items-center gap-2">
+        {% if page.has_previous %}
+          <a href="?{% if query %}{{ query }}&{% endif %}page={{ page.previous_page_number }}"
+             class="px-3 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 font-medium">Previous</a>
+        {% endif %}
+        {% if page.has_next %}
+          <a href="?{% if query %}{{ query }}&{% endif %}page={{ page.next_page_number }}"
+             class="px-3 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 font-medium">Next</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

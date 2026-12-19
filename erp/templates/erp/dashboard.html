@@ -1,0 +1,52 @@
+{% extends "sysportal/pharma_base.html" %}
+{% block title %}ERP Dashboard | SySCon Suite{% endblock %}
+{% block nav_erp %}active{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>ERP &mdash; Procurement &amp; Planning</h1>
+        <p>Step 1 &amp; 4: Approved suppliers, raw materials, and open purchase orders.</p>
+    </div>
+    <a href="/admin/erp/purchaseorder/add/" class="btn-admin">+ New Purchase Order</a>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Approved Suppliers</div><div class="kpi-val">{{ supplier_count }}</div></div>
+    <div class="kpi gold"><div class="kpi-label">Active Materials</div><div class="kpi-val">{{ material_count }}</div></div>
+    <div class="kpi"><div class="kpi-label">Open POs</div><div class="kpi-val">{{ open_pos|length }}</div></div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h2>Open Purchase Orders</h2>
+        <a href="/admin/erp/purchaseorder/" style="font-size:.82rem;color:#0f2747;font-weight:600;text-decoration:none;">Manage all &rarr;</a>
+    </div>
+    {% if open_pos %}
+    <table>
+        <thead>
+            <tr>
+                <th>PO Number</th>
+                <th>Supplier</th>
+                <th>Status</th>
+                <th>Expected Date</th>
+                <th>Created</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for po in open_pos %}
+            <tr>
+                <td><strong>{{ po.po_number }}</strong></td>
+                <td>{{ po.supplier.name }}</td>
+                <td><span class="badge {% if po.status == 'PARTIAL' %}warn{% else %}info{% endif %}">{{ po.get_status_display }}</span></td>
+                <td>{{ po.expected_date|default:"—" }}</td>
+                <td>{{ po.created_at|date:"d M Y" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <div class="empty">No open purchase orders. Create one from Django Admin to begin procurement.</div>
+    {% endif %}
+</div>
+{% endblock %}

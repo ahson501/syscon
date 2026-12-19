@@ -1,0 +1,520 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | SySCon Portal</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+
+    <style>
+        /* ==========================================================
+           SySCon Portal — Centralized Login (LIMS & LMS)
+           ========================================================== */
+        :root {
+            --navy-900: #0b1d38;
+            --navy-800: #0f2747;
+            --navy-700: #17345c;
+            --gold-500: #b8913a;
+            --gold-300: #e3c97f;
+            --gold-rgb: 184, 145, 58;
+            --paper:    #f3f5f9;
+            --surface:  #ffffff;
+            --ink:      #1b2433;
+            --ink-soft: #566176;
+            --line:     #d5dbe6;
+            --focus:    #2f5da8;
+            --danger:   #a4262c;
+            --danger-bg:#fdf1f1;
+            --success:  #166534;
+            --success-bg:#f0fdf4;
+            --info-bg:  #eff6ff;
+            --info-ink: #1e40af;
+
+            --font-serif: "Source Serif 4", "Georgia", "Times New Roman", serif;
+            --font-sans:  "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+
+        body.login-page {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: minmax(360px, 5fr) 7fr;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ---------- Left: Corporate Brand Panel ---------- */
+        .brand-panel {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            gap: 2.5rem;
+            padding: clamp(2rem, 5vw, 4rem);
+            color: #e8edf6;
+            background: linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 55%, var(--navy-700) 100%);
+            overflow: hidden;
+        }
+
+        /* Fine architectural grid */
+        .brand-panel::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                repeating-linear-gradient(0deg,  rgba(255,255,255,.04) 0 1px, transparent 1px 44px),
+                repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 1px, transparent 1px 44px);
+            pointer-events: none;
+        }
+
+        .brand-panel > * { position: relative; }
+
+        .brand-top {
+            font-family: var(--font-serif);
+            font-size: 1.25rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            color: #fff;
+        }
+
+        /* ---------- Animated Logo Ring Loader ---------- */
+        .sys-loader {
+            --ring-size: 210px;
+            --logo-size: 118px;
+
+            position: relative;
+            width: var(--ring-size);
+            height: var(--ring-size);
+            display: grid;
+            place-items: center;
+            margin: 0 auto 1.5rem;
+            isolation: isolate;
+        }
+
+        .sys-loader::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            border-top-color: var(--gold-300);
+            animation: sys-spin 3.5s linear infinite;
+            pointer-events: none;
+        }
+
+        .sys-loader-ring {
+            position: absolute;
+            inset: 0;
+            border: 1.5px solid rgba(var(--gold-rgb), 0.35);
+            border-radius: 50%;
+            animation: sys-spin 22s linear infinite;
+            will-change: transform;
+        }
+
+        .sys-loader-ring span {
+            position: absolute;
+            inset: 0;
+            padding-top: 7px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--gold-300);
+            transform-origin: 50% 50%;
+            transform: rotate(calc(var(--i) * 360deg / var(--n)));
+        }
+
+        .sys-loader-logo {
+            position: relative;
+            z-index: 1;
+            width: var(--logo-size);
+            height: var(--logo-size);
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            object-position: center;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.45),
+                        0 8px 28px rgba(0, 0, 0, 0.45);
+            animation: sys-glow 3.5s ease-in-out infinite;
+        }
+
+        @keyframes sys-spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes sys-glow {
+            50% {
+                box-shadow: 0 0 0 3px rgba(227, 201, 127, 0.75),
+                            0 8px 34px rgba(var(--gold-rgb), 0.45);
+            }
+        }
+
+        .brand-copy { max-width: 28rem; }
+
+        .brand-copy h1 {
+            margin: 0 0 0.75rem;
+            font-family: var(--font-serif);
+            font-size: clamp(1.5rem, 2.4vw, 2rem);
+            font-weight: 600;
+            line-height: 1.2;
+            color: #fff;
+        }
+
+        .brand-copy h1::after {
+            content: "";
+            display: block;
+            width: 3rem;
+            height: 3px;
+            margin: 0.9rem auto 0;
+            background: var(--gold-500);
+        }
+
+        .brand-copy p {
+            margin: 0;
+            font-size: 0.95rem;
+            line-height: 1.55;
+            color: #c9d3e4;
+        }
+
+        .brand-footer {
+            font-size: 0.8rem;
+            color: #93a3bf;
+            letter-spacing: 0.02em;
+        }
+
+        /* ---------- Right: Sign-In Form Panel ---------- */
+        .login-main {
+            display: grid;
+            place-items: center;
+            padding: clamp(1.5rem, 5vw, 4rem);
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 28rem;
+            padding: clamp(2rem, 4vw, 2.75rem);
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-top: 4px solid var(--navy-800);
+            border-radius: 6px;
+            box-shadow: 0 1px 2px rgba(15, 39, 71, 0.06), 0 18px 40px -24px rgba(15, 39, 71, 0.35);
+        }
+
+        .login-card h2 {
+            margin: 0 0 0.4rem;
+            font-family: var(--font-serif);
+            font-size: 1.85rem;
+            font-weight: 600;
+            color: var(--navy-800);
+        }
+
+        .login-subtitle {
+            margin: 0 0 1.5rem;
+            font-size: 0.94rem;
+            color: var(--ink-soft);
+        }
+
+        /* Messages / Alerts */
+        .messages {
+            list-style: none;
+            margin: 0 0 1.25rem;
+            padding: 0;
+            display: grid;
+            gap: 0.5rem;
+        }
+
+        .messages li {
+            padding: 0.7rem 0.9rem;
+            font-size: 0.88rem;
+            border-radius: 4px;
+            background: var(--info-bg);
+            color: var(--info-ink);
+            border-left: 3px solid var(--focus);
+        }
+
+        .messages li.success { background: var(--success-bg); color: var(--success); border-left-color: var(--success); }
+        .messages li.error   { background: var(--danger-bg);  color: var(--danger);  border-left-color: var(--danger); }
+
+        /* Form Fields */
+        .field {
+            margin-bottom: 1.15rem;
+        }
+
+        .field label {
+            display: block;
+            margin-bottom: 0.35rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .field input {
+            width: 100%;
+            height: 2.85rem;
+            padding: 0 0.9rem;
+            font: inherit;
+            font-size: 0.95rem;
+            color: var(--ink);
+            background: #fbfcfe;
+            border: 1px solid #b8c1d1;
+            border-radius: 4px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+        .field input:hover { border-color: #8d99b0; }
+
+        .field input:focus {
+            outline: none;
+            background: #fff;
+            border-color: var(--focus);
+            box-shadow: 0 0 0 3px rgba(47, 93, 168, 0.22);
+        }
+
+        .pw-wrap { position: relative; }
+        .pw-wrap input { padding-right: 4.5rem; }
+
+        .pw-toggle {
+            position: absolute;
+            top: 50%;
+            right: 0.35rem;
+            transform: translateY(-50%);
+            height: 2.1rem;
+            padding: 0 0.7rem;
+            font: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--navy-700);
+            background: transparent;
+            border: 0;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .pw-toggle:hover { background: #eaeff7; }
+
+        .btn-submit {
+            width: 100%;
+            height: 2.95rem;
+            margin-top: 0.5rem;
+            font: inherit;
+            font-size: 0.98rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            color: #fff;
+            background: var(--navy-800);
+            border: 1px solid var(--navy-800);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.05s ease;
+        }
+
+        .btn-submit:hover { background: var(--navy-700); }
+        .btn-submit:active { transform: translateY(1px); }
+
+        .login-links {
+            margin-top: 1.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            font-size: 0.88rem;
+        }
+
+        .login-links a {
+            color: var(--navy-700);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .login-links a:hover { text-decoration: underline; }
+
+        .security-note {
+            margin-top: 1.5rem;
+            text-align: center;
+            font-size: 0.78rem;
+            color: var(--ink-soft);
+        }
+
+        /* ---------- Responsive ---------- */
+        @media (max-width: 860px) {
+            body.login-page { grid-template-columns: 1fr; }
+            .brand-panel { padding: 2rem 1.5rem; gap: 1rem; }
+            .sys-loader { --ring-size: 160px; --logo-size: 90px; margin-bottom: 0.75rem; }
+            .sys-loader-ring span { font-size: 9px; padding-top: 5px; }
+            .brand-copy p, .brand-footer { display: none; }
+            .login-main { padding: 1.5rem 1rem 2.5rem; align-items: start; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .sys-loader::after, .sys-loader-ring, .sys-loader-logo { animation: none; }
+            * { transition: none !important; }
+        }
+    </style>
+</head>
+
+<body class="login-page">
+
+    <!-- Left: Corporate Brand Panel -->
+    <aside class="brand-panel">
+        <div class="brand-top">SySCon Portal</div>
+
+        <div>
+            <!-- Animated Logo Ring -->
+            <div class="sys-loader">
+                <!-- "SYSCON PORTAL • " repeated twice = 32 evenly spaced slots -->
+                <div class="sys-loader-ring" aria-hidden="true" style="--n: 32">
+                    <span style="--i:0">S</span>
+                    <span style="--i:1">Y</span>
+                    <span style="--i:2">S</span>
+                    <span style="--i:3">C</span>
+                    <span style="--i:4">O</span>
+                    <span style="--i:5">N</span>
+                    <span style="--i:6">&nbsp;</span>
+                    <span style="--i:7">P</span>
+                    <span style="--i:8">O</span>
+                    <span style="--i:9">R</span>
+                    <span style="--i:10">T</span>
+                    <span style="--i:11">A</span>
+                    <span style="--i:12">L</span>
+                    <span style="--i:13">&nbsp;</span>
+                    <span style="--i:14">&bull;</span>
+                    <span style="--i:15">&nbsp;</span>
+                    <span style="--i:16">S</span>
+                    <span style="--i:17">Y</span>
+                    <span style="--i:18">S</span>
+                    <span style="--i:19">C</span>
+                    <span style="--i:20">O</span>
+                    <span style="--i:21">N</span>
+                    <span style="--i:22">&nbsp;</span>
+                    <span style="--i:23">P</span>
+                    <span style="--i:24">O</span>
+                    <span style="--i:25">R</span>
+                    <span style="--i:26">T</span>
+                    <span style="--i:27">A</span>
+                    <span style="--i:28">L</span>
+                    <span style="--i:29">&nbsp;</span>
+                    <span style="--i:30">&bull;</span>
+                    <span style="--i:31">&nbsp;</span>
+                </div>
+
+                <img
+                    class="sys-loader-logo"
+                    src="{% static 'images/services/SySLogo.png' %}"
+                    alt="SySCon Technologies Logo"
+                >
+            </div>
+
+            <div class="brand-copy">
+                <h1>Unified Access to LIMS &amp; LMS</h1>
+                <p>One secure, role-based gateway for laboratory operations, quality compliance, and academic management.</p>
+            </div>
+        </div>
+
+        <div class="brand-footer">&copy; 2026 SYSCON TECHNOLOGIES &mdash; All Rights Reserved</div>
+    </aside>
+
+    <!-- Right: Sign-In Form -->
+    <main class="login-main">
+        <div class="login-card">
+            <h2>Sign In</h2>
+            <p class="login-subtitle">Enter your credentials to access your assigned workspace.</p>
+
+            {% if messages %}
+                <ul class="messages" role="status">
+                    {% for message in messages %}
+                        <li class="{{ message.tags }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <form method="post" autocomplete="on">
+                {% csrf_token %}
+
+                <div class="field">
+                    <label for="username-input">Username</label>
+                    <input
+                        type="text"
+                        name="username"
+                        id="username-input"
+                        placeholder="Enter your username"
+                        autocomplete="username"
+                        required
+                        autofocus
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="password-input">Password</label>
+                    <div class="pw-wrap">
+                        <input
+                            type="password"
+                            name="password"
+                            id="password-input"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+                        <button
+                            type="button"
+                            class="pw-toggle"
+                            id="pw-toggle-btn"
+                            aria-pressed="false"
+                            aria-label="Show password"
+                        >Show</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit">Sign In</button>
+            </form>
+
+            <div class="login-links">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'sysportal:password_change' %}">Change Password</a>
+                    <a href="{% url 'sysportal:profile' %}">Go to Profile &rarr;</a>
+                {% else %}
+                    <a href="{% url 'sysportal:password_reset' %}">Forgot Password?</a>
+                    <a href="{% url 'sysportal:register' %}">LMS Registration &rarr;</a>
+                {% endif %}
+            </div>
+
+            <p class="security-note">
+                Protected by role-based access control &bull; 21 CFR Part 11 ready
+            </p>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            var input = document.getElementById('password-input');
+            var btn = document.getElementById('pw-toggle-btn');
+            if (!input || !btn) return;
+
+            btn.addEventListener('click', function () {
+                var hidden = input.type === 'password';
+                input.type = hidden ? 'text' : 'password';
+                btn.textContent = hidden ? 'Hide' : 'Show';
+                btn.setAttribute('aria-pressed', String(hidden));
+                btn.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
+            });
+        })();
+    </script>
+</body>
+</html>

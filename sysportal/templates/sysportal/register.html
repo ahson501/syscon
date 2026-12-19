@@ -1,0 +1,496 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LMS Registration | SySCon Portal</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+
+    <style>
+        /* ==========================================================
+           SySCon Portal — LMS Self-Registration
+           ========================================================== */
+        :root {
+            --navy-900: #0b1d38;
+            --navy-800: #0f2747;
+            --navy-700: #17345c;
+            --gold-500: #b8913a;
+            --gold-300: #e3c97f;
+            --paper:    #f3f5f9;
+            --surface:  #ffffff;
+            --ink:      #1b2433;
+            --ink-soft: #566176;
+            --line:     #d5dbe6;
+            --focus:    #2f5da8;
+            --danger:   #a4262c;
+            --danger-bg:#fdf1f1;
+            --success:  #166534;
+            --success-bg:#f0fdf4;
+            --info-bg:  #eff6ff;
+            --info-ink: #1e40af;
+
+            --font-serif: "Source Serif 4", "Georgia", "Times New Roman", serif;
+            --font-sans:  "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+
+        body.register-page {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: minmax(340px, 5fr) 7fr;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ---------- Left: Brand Panel ---------- */
+        .brand-panel {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 3rem;
+            padding: clamp(2rem, 5vw, 4rem);
+            color: #e8edf6;
+            background: linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 55%, var(--navy-700) 100%);
+            overflow: hidden;
+        }
+
+        .brand-panel::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                repeating-linear-gradient(0deg,  rgba(255,255,255,.045) 0 1px, transparent 1px 44px),
+                repeating-linear-gradient(90deg, rgba(255,255,255,.045) 0 1px, transparent 1px 44px);
+            pointer-events: none;
+        }
+
+        .brand-panel > * { position: relative; }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.85rem;
+            align-self: flex-start;
+            font-family: var(--font-serif);
+            font-size: 1.35rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            color: #fff;
+            text-decoration: none;
+        }
+
+        .brand-mark {
+            display: grid;
+            place-items: center;
+            width: 2.75rem;
+            height: 2.75rem;
+            border-radius: 10px;
+            background: var(--gold-500);
+            box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.5);
+        }
+
+        .brand-mark svg { width: 1.5rem; height: 1.5rem; }
+
+        .brand-copy { max-width: 32rem; }
+
+        .brand-copy h1 {
+            margin: 0 0 1rem;
+            font-family: var(--font-serif);
+            font-size: clamp(1.7rem, 2.8vw, 2.3rem);
+            font-weight: 600;
+            line-height: 1.2;
+            color: #fff;
+        }
+
+        .brand-copy h1::after {
+            content: "";
+            display: block;
+            width: 3.5rem;
+            height: 3px;
+            margin-top: 1.1rem;
+            background: var(--gold-500);
+        }
+
+        .brand-copy > p {
+            margin: 0 0 2rem;
+            font-size: 1rem;
+            color: #c9d3e4;
+        }
+
+        .feature-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            gap: 1.15rem;
+        }
+
+        .feature-list li {
+            display: grid;
+            grid-template-columns: 2.5rem 1fr;
+            gap: 0.95rem;
+            align-items: start;
+        }
+
+        .feature-icon {
+            display: grid;
+            place-items: center;
+            width: 2.5rem;
+            height: 2.5rem;
+            border: 1px solid rgba(227, 201, 127, 0.45);
+            border-radius: 8px;
+            color: var(--gold-300);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .feature-icon svg { width: 1.2rem; height: 1.2rem; }
+
+        .feature-list strong {
+            display: block;
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .feature-list li span:not(.feature-icon) {
+            display: block;
+            margin-top: 0.1rem;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #b4c0d6;
+        }
+
+        .brand-footer {
+            font-size: 0.82rem;
+            color: #93a3bf;
+        }
+
+        /* ---------- Right: Form Panel ---------- */
+        .form-panel {
+            display: grid;
+            place-items: center;
+            padding: clamp(1.5rem, 4vw, 3.5rem);
+        }
+
+        .register-container {
+            width: 100%;
+            max-width: 30rem;
+            padding: clamp(1.75rem, 4vw, 2.5rem);
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-top: 4px solid var(--navy-800);
+            border-radius: 6px;
+            box-shadow: 0 1px 2px rgba(15, 39, 71, 0.06), 0 18px 40px -24px rgba(15, 39, 71, 0.35);
+        }
+
+        .register-container h2 {
+            margin: 0 0 0.4rem;
+            font-family: var(--font-serif);
+            font-size: 1.85rem;
+            font-weight: 600;
+            line-height: 1.2;
+            color: var(--navy-800);
+        }
+
+        .register-container .subtitle {
+            margin: 0 0 1.25rem;
+            font-size: 0.94rem;
+            line-height: 1.5;
+            color: var(--ink-soft);
+        }
+
+        .scope-note {
+            margin: 0 0 1.5rem;
+            padding: 0.65rem 0.85rem;
+            font-size: 0.82rem;
+            line-height: 1.45;
+            color: var(--info-ink);
+            background: var(--info-bg);
+            border-left: 3px solid var(--focus);
+            border-radius: 4px;
+        }
+
+        /* Flash messages */
+        .register-container .messages {
+            list-style: none;
+            margin: 0 0 1.25rem;
+            padding: 0;
+            display: grid;
+            gap: 0.5rem;
+        }
+
+        .register-container .messages li {
+            padding: 0.65rem 0.85rem;
+            font-size: 0.88rem;
+            border-radius: 4px;
+            background: var(--info-bg);
+            color: var(--info-ink);
+            border-left: 3px solid var(--focus);
+        }
+
+        .register-container .messages li.success { background: var(--success-bg); color: var(--success); border-left-color: var(--success); }
+        .register-container .messages li.error   { background: var(--danger-bg);  color: var(--danger);  border-left-color: var(--danger); }
+
+        /* Django form paragraph fields */
+        .register-container form p {
+            margin: 0 0 1.15rem;
+        }
+
+        .register-container label {
+            display: block;
+            margin-bottom: 0.35rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .register-container input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]),
+        .register-container select,
+        .register-container textarea {
+            width: 100%;
+            height: 2.75rem;
+            padding: 0 0.85rem;
+            font: inherit;
+            font-size: 0.94rem;
+            color: var(--ink);
+            background: #fbfcfe;
+            border: 1px solid #b8c1d1;
+            border-radius: 4px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+        .register-container input:hover,
+        .register-container select:hover { border-color: #8d99b0; }
+
+        .register-container input:focus,
+        .register-container select:focus {
+            outline: none;
+            background: #fff;
+            border-color: var(--focus);
+            box-shadow: 0 0 0 3px rgba(47, 93, 168, 0.22);
+        }
+
+        .register-container select {
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 2.5rem;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23566176' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.85rem center;
+        }
+
+        /* Password toggle */
+        .pw-wrap { position: relative; }
+        .pw-wrap input { padding-right: 4.5rem !important; }
+
+        .pw-toggle {
+            position: absolute;
+            top: 50%;
+            right: 0.35rem;
+            transform: translateY(-50%);
+            height: 2.1rem;
+            padding: 0 0.7rem;
+            font: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--navy-700);
+            background: transparent;
+            border: 0;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .pw-toggle:hover { background: #eaeff7; }
+
+        /* Help text & errors */
+        .register-container .helptext {
+            display: block;
+            margin-top: 0.35rem;
+            font-size: 0.78rem;
+            line-height: 1.45;
+            color: var(--ink-soft);
+        }
+
+        .register-container .helptext ul {
+            margin: 0.2rem 0 0;
+            padding-left: 1.1rem;
+        }
+
+        .register-container .errorlist {
+            margin: 0 0 0.5rem;
+            padding: 0.55rem 0.75rem;
+            list-style: none;
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: var(--danger);
+            background: var(--danger-bg);
+            border-left: 3px solid var(--danger);
+            border-radius: 3px;
+        }
+
+        /* Submit button */
+        .register-container button[type="submit"] {
+            width: 100%;
+            height: 2.9rem;
+            margin-top: 0.5rem;
+            font: inherit;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            color: #fff;
+            background: var(--navy-800);
+            border: 1px solid var(--navy-800);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.05s ease;
+        }
+
+        .register-container button[type="submit"]:hover { background: var(--navy-700); }
+        .register-container button[type="submit"]:active { transform: translateY(1px); }
+
+        .login-link {
+            margin: 1.5rem 0 0;
+            padding-top: 1.25rem;
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--ink-soft);
+            border-top: 1px solid var(--line);
+        }
+
+        .register-container a {
+            color: var(--navy-700);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .register-container a:hover { text-decoration: underline; }
+
+        /* ---------- Responsive ---------- */
+        @media (max-width: 860px) {
+            body.register-page { grid-template-columns: 1fr; }
+            .brand-panel { gap: 0; padding: 1.25rem 1.5rem; }
+            .brand-copy, .brand-footer { display: none; }
+            .form-panel { padding: 1.25rem 1rem 2.5rem; align-items: start; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; }
+        }
+    </style>
+</head>
+
+<body class="register-page">
+
+    <aside class="brand-panel">
+        <a class="brand" href="{% url 'sysportal:sysportal_login' %}">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3l7 4v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V7l7-4Z"></path>
+                    <path d="M9.5 12.2l1.8 1.8 3.5-3.6"></path>
+                </svg>
+            </span>
+            SySCon Portal
+        </a>
+
+        <div class="brand-copy">
+            <h1>LMS access, connected to one secure portal.</h1>
+            <p>Register for your Learning Management System account to join courses, submit assignments, and track progress.</p>
+
+            <ul class="feature-list">
+                <li>
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"></path><path d="M4 21h15"></path></svg>
+                    </span>
+                    <div>
+                        <strong>Courses and assignments</strong>
+                        <span>Find your materials, deadlines, and submissions on one dashboard.</span>
+                    </div>
+                </li>
+                <li>
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m7 15 4-4 3 3 5-6"></path></svg>
+                    </span>
+                    <div>
+                        <strong>Progress and grades</strong>
+                        <span>See your results update as soon as work is reviewed.</span>
+                    </div>
+                </li>
+                <li>
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"></path></svg>
+                    </span>
+                    <div>
+                        <strong>Role-gated onboarding</strong>
+                        <span>Students are activated immediately; Instructor accounts await admin approval.</span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="brand-footer">&copy; 2026 SYSCON TECHNOLOGIES</div>
+    </aside>
+
+    <main class="form-panel">
+        <div class="register-container">
+            <h2>Create LMS account</h2>
+            <p class="subtitle">Fill in your details to register as a Student or Instructor.</p>
+
+            <div class="scope-note">
+                <strong>Note:</strong> Self-registration is for <strong>LMS</strong> only. LIMS laboratory staff accounts are provisioned by the System Administrator.
+            </div>
+
+            {% if messages %}
+                <ul class="messages" role="status">
+                    {% for message in messages %}
+                        <li class="{{ message.tags }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit">Create account</button>
+            </form>
+
+            <p class="login-link">
+                Already have an account? <a href="{% url 'sysportal:sysportal_login' %}">Log in</a>
+            </p>
+        </div>
+    </main>
+
+    <script>
+        document.querySelectorAll('.register-container input[type="password"]').forEach(function (input) {
+            var wrap = document.createElement('div');
+            wrap.className = 'pw-wrap';
+            input.parentNode.insertBefore(wrap, input);
+            wrap.appendChild(input);
+
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pw-toggle';
+            btn.textContent = 'Show';
+            btn.setAttribute('aria-pressed', 'false');
+            btn.setAttribute('aria-label', 'Show password');
+            btn.addEventListener('click', function () {
+                var hidden = input.type === 'password';
+                input.type = hidden ? 'text' : 'password';
+                btn.textContent = hidden ? 'Hide' : 'Show';
+                btn.setAttribute('aria-pressed', String(hidden));
+                btn.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
+            });
+            wrap.appendChild(btn);
+        });
+    </script>
+</body>
+</html>

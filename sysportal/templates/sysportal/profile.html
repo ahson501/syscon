@@ -1,0 +1,308 @@
+{% extends "sysportal/base.html" %}
+{% load static %}
+
+{% block title %}{{ user.username }}'s Profile | SySCon Portal{% endblock %}
+
+{% block content %}
+<style>
+  .profile-wrapper {
+    max-width: 920px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+  }
+
+  .profile-card {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+  }
+
+  .profile-hero {
+    background: linear-gradient(135deg, #0b1d38 0%, #17345c 100%);
+    color: #ffffff;
+    padding: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .profile-pic {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #b8913a;
+    background: #ffffff;
+  }
+
+  .profile-hero h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .profile-hero .designation {
+    margin: 0.25rem 0 0.5rem;
+    color: #e3c97f;
+    font-size: 0.95rem;
+  }
+
+  .group-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.14);
+    color: #e8edf6;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    margin-right: 0.4rem;
+  }
+
+  .profile-body {
+    padding: 2rem;
+  }
+
+  .profile-section {
+    margin-bottom: 1.75rem;
+  }
+
+  .profile-section h3 {
+    margin: 0 0 0.75rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0f2747;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 0.4rem;
+  }
+
+  .profile-form fieldset {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+    background: #f8fafc;
+  }
+
+  .profile-form legend {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #0f2747;
+    padding: 0 0.5rem;
+  }
+
+  .profile-form label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+    margin: 0.75rem 0 0.25rem;
+  }
+
+  .profile-form input,
+  .profile-form textarea,
+  .profile-form select {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    font-size: 0.9rem;
+    background: #ffffff;
+  }
+
+  .profile-form input:focus,
+  .profile-form textarea:focus,
+  .profile-form select:focus {
+    outline: none;
+    border-color: #2f5da8;
+    box-shadow: 0 0 0 3px rgba(47, 93, 168, 0.15);
+  }
+
+  .profile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .btn-portal {
+    display: inline-block;
+    padding: 0.6rem 1.25rem;
+    border-radius: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 0;
+  }
+
+  .btn-save {
+    background: #0f2747;
+    color: #ffffff;
+  }
+
+  .btn-save:hover {
+    background: #17345c;
+  }
+
+  .btn-secondary {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+
+  .btn-secondary:hover {
+    background: #cbd5e1;
+  }
+
+  .btn-logout {
+    background: #fee2e2;
+    color: #991b1b;
+    margin-left: auto;
+  }
+
+  .btn-logout:hover {
+    background: #fecaca;
+  }
+</style>
+
+<div class="profile-wrapper">
+    <div class="profile-card">
+
+        <!-- Hero Section -->
+        <div class="profile-hero">
+            {% if profile.profile_picture %}
+                <img src="{{ profile.profile_picture.url }}" alt="{{ profile.full_name|default:user.username }}" class="profile-pic">
+            {% else %}
+                <img src="{% static 'images/services/ICCBS.jpeg' %}" alt="Default Profile Picture" class="profile-pic">
+            {% endif %}
+
+            <div>
+                <h2>{{ user.get_full_name|default:user.username }}</h2>
+                <p class="designation">{{ user.profile.designation|default:"SySCon Portal Member" }}</p>
+                <div>
+                    {% for group in user.groups.all %}
+                        <span class="group-badge">{{ group.name }}</span>
+                    {% empty %}
+                        <span class="group-badge">No App Group Assigned</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-body">
+
+            <!-- About / Account Info -->
+            <section class="profile-section">
+                <h3>Account Overview</h3>
+                <p><strong>Username:</strong> {{ user.username }}</p>
+                <p><strong>Email:</strong> {{ user.email|default:"—" }}</p>
+                {% if user.profile.bio %}
+                    <p><strong>About Me:</strong> {{ user.profile.bio }}</p>
+                {% endif %}
+            </section>
+
+            <!-- Update Profile Form (renders when user_form / profile_form are passed in view) -->
+            {% if user_form or profile_form %}
+            <section class="profile-section profile-form">
+                <h3>Update Profile</h3>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    {% if user_form %}
+                        <fieldset>
+                            <legend>Account Details</legend>
+                            {{ user_form.as_p }}
+                        </fieldset>
+                    {% endif %}
+
+                    {% if profile_form %}
+                        <fieldset>
+                            <legend>Profile Information</legend>
+                            <label for="{{ profile_form.link1.id_for_label }}">Computational Experiments-01:</label>
+                            {{ profile_form.link1 }}
+
+                            <label for="{{ profile_form.link2.id_for_label }}">Computational Experiments-02:</label>
+                            {{ profile_form.link2 }}
+
+                            <label for="{{ profile_form.link3.id_for_label }}">Computational Experiments-03:</label>
+                            {{ profile_form.link3 }}
+
+                            <label for="{{ profile_form.profile_picture.id_for_label }}">Profile Picture:</label>
+                            {{ profile_form.profile_picture }}
+
+                            <label for="{{ profile_form.full_name.id_for_label }}">Full Name:</label>
+                            {{ profile_form.full_name }}
+
+                            <label for="{{ profile_form.bio.id_for_label }}">Bio:</label>
+                            {{ profile_form.bio }}
+
+                            <label for="{{ profile_form.country.id_for_label }}">Country:</label>
+                            {{ profile_form.country }}
+
+                            <label for="{{ profile_form.city.id_for_label }}">City:</label>
+                            {{ profile_form.city }}
+                        </fieldset>
+
+                        <fieldset>
+                            <legend>Academic and Professional Details</legend>
+                            <label for="{{ profile_form.highest_qualification.id_for_label }}">Highest Qualification:</label>
+                            {{ profile_form.highest_qualification }}
+
+                            <label for="{{ profile_form.specialization.id_for_label }}">Specialization:</label>
+                            {{ profile_form.specialization }}
+
+                            <label for="{{ profile_form.institution.id_for_label }}">Institution:</label>
+                            {{ profile_form.institution }}
+                        </fieldset>
+
+                        <fieldset>
+                            <legend>Skills and Links</legend>
+                            <label for="{{ profile_form.skills.id_for_label }}">Skills:</label>
+                            {{ profile_form.skills }}
+
+                            <label for="{{ profile_form.tools.id_for_label }}">Frequently Used Tools:</label>
+                            {{ profile_form.tools }}
+
+                            <label for="{{ profile_form.linkedin.id_for_label }}">LinkedIn:</label>
+                            {{ profile_form.linkedin }}
+
+                            <label for="{{ profile_form.github.id_for_label }}">GitHub:</label>
+                            {{ profile_form.github }}
+
+                            <label for="{{ profile_form.google_scholar.id_for_label }}">Google Scholar:</label>
+                            {{ profile_form.google_scholar }}
+                        </fieldset>
+
+                        <fieldset>
+                            <legend>Contact Information</legend>
+                            <label for="{{ profile_form.contact_email.id_for_label }}">Email:</label>
+                            {{ profile_form.contact_email }}
+
+                            <label for="{{ profile_form.phone_number.id_for_label }}">Phone:</label>
+                            {{ profile_form.phone_number }}
+
+                            <label for="{{ profile_form.whatsapp_number.id_for_label }}">WhatsApp:</label>
+                            {{ profile_form.whatsapp_number }}
+                        </fieldset>
+                    {% endif %}
+
+                    <button type="submit" class="btn-portal btn-save">Save Changes</button>
+                </form>
+            </section>
+            {% endif %}
+
+            <!-- Action Links -->
+            <div class="profile-actions">
+                <a href="{% url 'sysportal:password_change' %}" class="btn-portal btn-secondary">Change Password</a>
+                <a href="{% url 'sysportal:sysportal_logout' %}" class="btn-portal btn-logout">Logout</a>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

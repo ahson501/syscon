@@ -1,0 +1,266 @@
+{% extends "LMS/base.html" %}
+
+{% block title %}Student Learning Portal | TechExe LMS{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+  <h1 class="text-3xl font-bold text-gray-900 mb-6">🎓 Student Learning Portal</h1>
+
+  <!-- Active Courses Grid -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+    {% for enrollment in enrollments %}
+      <div class="bg-white border rounded-xl shadow-sm overflow-hidden flex flex-col justify-between">
+        <div class="p-6">
+          <div class="flex items-center justify-between gap-2">
+            {% if enrollment.status == 'COMPLETED' %}
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                ✓ Completed
+              </span>
+            {% elif enrollment.is_verified or enrollment.is_paid or enrollment.status == 'PAID' or enrollment.status == 'ACTIVE' %}
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800">
+                PAID / Active
+              </span>
+            {% else %}
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                Pending Payment
+              </span>
+            {% endif %}
+          </div>
+
+          <h3 class="text-lg font-bold text-gray-900 mt-3">{{ enrollment.course.title }}</h3>
+          <p class="text-xs text-gray-500 mt-1">Instructor: {{ enrollment.course.instructor.get_full_name|default:enrollment.course.instructor.username }}</p>
+        </div>
+
+        <div class="px-6 py-4 bg-gray-50 border-t flex flex-wrap justify-between items-center gap-2">
+          <div class="flex items-center gap-3">
+            <a href="{% url 'course_detail' enrollment.course.slug %}" class="text-xs font-bold text-emerald-600 hover:underline">
+              Go to Course →
+            </a>
+            <!-- Personalized Path Link -->
+            <a href="{% url 'student_personalized_path' enrollment.course.id %}" 
+               class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold rounded-lg border border-amber-200 transition">
+              <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+              My Path
+            </a>
+          </div>
+
+          {% if enrollment.status == 'ACTIVE' or enrollment.status == 'COMPLETED' or enrollment.status == 'PAID' or enrollment.is_paid %}
+            <a href="{% url 'course_recordings' slug=enrollment.course.slug %}"
+               class="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-sm transition inline-flex items-center gap-1.5">
+              <span>🎬</span>
+              <span>Lecture Recordings</span>
+            </a>
+          {% else %}
+            <button type="button" disabled
+                    title="Available after payment verification"
+                    class="px-3.5 py-2 bg-gray-200 text-gray-500 text-xs font-bold rounded-xl cursor-not-allowed inline-flex items-center gap-1.5">
+              <span>🔒</span>
+              <span>Lecture Recordings</span>
+            </button>
+          {% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <p class="text-sm text-gray-500 italic col-span-3">You are not currently enrolled in any courses.</p>
+    {% endfor %}
+  </div>
+
+  <!-- Live & Upcoming Sessions Section -->
+  <div class="bg-white p-4 sm:p-6 rounded-2xl border border-gray-200 shadow-sm mb-10 overflow-visible">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-base sm:text-lg font-bold text-gray-900 flex items-center gap-2">
+        📹 Live & Scheduled Classroom Sessions
+      </h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {% for session in live_sessions %}
+        <div class="p-4 border rounded-xl flex flex-col justify-between bg-gray-50 shadow-sm w-full min-h-[180px]">
+          <div>
+            <!-- Header Badges -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] font-bold text-gray-500 uppercase font-mono truncate max-w-[150px]">
+                {{ session.section.course.title|default:session.course.title|default:"Live Lecture" }}
+              </span>
+
+              <!-- DYNAMIC ATTENDANCE & STATUS BADGE -->
+              {% if session.id in attended_session_ids %}
+                <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap">
+                  ✓ Attended
+                </span>
+              {% elif session.is_currently_live %}
+                <span class="inline-flex items-center gap-1.5 bg-rose-500 text-white text-xs font-bold px-2.5 py-0.5 rounded-full animate-pulse whitespace-nowrap">
+                  <span class="w-2 h-2 rounded-full bg-white"></span> LIVE NOW
+                </span>
+              {% elif session.is_expired %}
+                <span class="bg-gray-200 text-gray-700 text-xs font-bold px-2.5 py-0.5 rounded-full border border-gray-300 whitespace-nowrap">
+                  Expired
+                </span>
+              {% else %}
+                <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                  Upcoming
+                </span>
+              {% endif %}
+            </div>
+
+            <h4 class="text-sm font-bold text-gray-900 mb-1 leading-snug break-words">{{ session.title }}</h4>
+            <p class="text-xs text-gray-500 mb-3">
+              📅 {{ session.start_time|date:"M d, Y @ h:i A" }} ({{ session.duration_minutes|default:60 }} mins)
+            </p>
+          </div>
+
+          <!-- DYNAMIC ACTION BUTTON -->
+          <div class="mt-2 pt-2 border-t border-gray-200 w-full block">
+            {% if session.id in attended_session_ids %}
+              <a href="{% url 'join_live_session' session.id %}" target="_blank" class="w-full inline-flex justify-center items-center bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-emerald-100 text-xs font-bold py-2.5 rounded-lg transition text-center">
+                ✓ Attendance Marked (Re-join)
+              </a>
+            {% elif session.is_expired %}
+              <button disabled class="w-full bg-gray-200 text-gray-500 text-xs font-bold py-2.5 rounded-lg cursor-not-allowed text-center">
+                Session Expired
+              </button>
+            {% else %}
+              <a href="{% url 'join_live_session' session.id %}" target="_blank" class="w-full inline-flex justify-center items-center bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 rounded-lg shadow transition text-center">
+                🚀 Join Live Session Now
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      {% empty %}
+        <div class="col-span-1 md:col-span-2 lg:col-span-3 text-center py-6 bg-gray-50 rounded-xl border border-dashed border-gray-300">
+          <p class="text-xs text-gray-500 italic">No active or scheduled sessions found for your enrolled courses.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- CNIC / B-Form Verification Upload Card -->
+  <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm mb-6">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+        💳 Identity & CNIC/B-Form Verification
+      </h3>
+
+      <div>
+        {% if user.student_profile.verification_status == 'VERIFIED' and user.student_profile.cnic_front %}
+          <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full border border-emerald-200">
+            ✓ Verified by Admissions
+          </span>
+        {% elif user.student_profile.verification_status == 'REJECTED' %}
+          <span class="bg-rose-100 text-rose-800 text-xs font-bold px-3 py-1 rounded-full border border-rose-200">
+            ⚠️ Rejected - Re-upload Required
+          </span>
+        {% elif user.student_profile.cnic_front or user.student_profile.cnic_back %}
+          <span class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full border border-amber-200">
+            ⏳ Pending Verification
+          </span>
+        {% else %}
+          <span class="bg-gray-100 text-gray-600 text-xs font-bold px-3 py-1 rounded-full border border-gray-200">
+            📄 Action Required: Upload Documents
+          </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <form action="{% url 'upload_student_documents' %}" method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1">CNIC / B-Form Number</label>
+          <input type="text" name="cnic_number"
+                 value="{{ user.student_profile.cnic_number|default:'' }}"
+                 placeholder="42101-1234567-1"
+                 class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1">CNIC Front (JPG/PNG/PDF)</label>
+          <input type="file" name="cnic_front"
+                 class="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+          {% if user.student_profile.cnic_front %}
+            <a href="{{ user.student_profile.cnic_front.url }}" target="_blank" class="text-[11px] text-indigo-600 hover:underline mt-1 inline-block">📄 View Current Front</a>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1">CNIC Back (JPG/PNG/PDF)</label>
+          <input type="file" name="cnic_back"
+                 class="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+          {% if user.student_profile.cnic_back %}
+            <a href="{{ user.student_profile.cnic_back.url }}" target="_blank" class="text-[11px] text-indigo-600 hover:underline mt-1 inline-block">📄 View Current Back</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="text-right">
+        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow transition">
+          Submit Documents for Verification
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Vouchers & Pending Payments Card -->
+  <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm mt-8">
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="text-lg font-bold text-gray-900">🎟️ Course Vouchers & Payment Status</h2>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs text-gray-600">
+        <thead class="bg-gray-50 uppercase text-gray-500 border-b">
+          <tr>
+            <th class="py-3 px-3">Voucher / Enrollment ID</th>
+            <th class="py-3 px-3">Course</th>
+            <th class="py-3 px-3">Amount</th>
+            <th class="py-3 px-3">Status</th>
+            <th class="py-3 px-3">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for enrollment in enrollments %}
+            <tr class="border-b hover:bg-gray-50">
+              <td class="py-3 px-3 font-mono font-bold text-gray-900">
+                #{{ enrollment.id }}
+              </td>
+              <td class="py-3 px-3 font-semibold text-gray-800">
+                {{ enrollment.course.title }}
+              </td>
+              <td class="py-3 px-3 font-bold text-gray-900">
+                PKR {{ enrollment.course.price|default:"3,500.00" }}
+              </td>
+              <td class="py-3 px-3">
+                {% if enrollment.is_verified or enrollment.is_paid or enrollment.status == 'PAID' or enrollment.status == 'ACTIVE' or enrollment.status == 'COMPLETED' %}
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                    Paid & Verified
+                  </span>
+                {% else %}
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                    Pending Payment
+                  </span>
+                {% endif %}
+              </td>
+              <td class="py-3 px-3">
+                {% if not enrollment.is_verified and not enrollment.is_paid and enrollment.status != 'PAID' and enrollment.status != 'ACTIVE' and enrollment.status != 'COMPLETED' %}
+                  <a href="{% url 'download_challan' enrollment.id %}" target="_blank" class="inline-flex items-center bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg shadow transition">
+                    📄 Print Bank Challan
+                  </a>
+                {% else %}
+                  <span class="text-[11px] text-emerald-600 font-bold">✓ Payment Cleared</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="5" class="py-8 text-center text-gray-400 italic">No vouchers or enrollments generated yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

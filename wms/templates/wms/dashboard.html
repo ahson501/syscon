@@ -1,0 +1,79 @@
+{% extends "sysportal/pharma_base.html" %}
+{% block title %}WMS Dashboard | SySCon Suite{% endblock %}
+{% block nav_wms %}active{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>WMS &mdash; Warehouse &amp; Quarantine</h1>
+        <p>Step 2 &amp; 10: Raw material lots, quarantine status, approved stock, and dispatch.</p>
+    </div>
+    <a href="/admin/wms/materiallot/add/" class="btn-admin">+ Receive Material Lot</a>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi gold"><div class="kpi-label">In Quarantine (Pending QC)</div><div class="kpi-val">{{ quarantine_lots|length }}</div></div>
+    <div class="kpi"><div class="kpi-label">Approved Lots</div><div class="kpi-val">{{ approved_lots|length }}</div></div>
+    <div class="kpi"><div class="kpi-label">Rejected Lots</div><div class="kpi-val">{{ rejected_lots|length }}</div></div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h2>Quarantine Lots (Awaiting LIMS Release)</h2>
+        <a href="/admin/wms/materiallot/" style="font-size:.82rem;color:#0f2747;font-weight:600;text-decoration:none;">View all &rarr;</a>
+    </div>
+    {% if quarantine_lots %}
+    <table>
+        <thead>
+            <tr>
+                <th>Lot #</th>
+                <th>Material</th>
+                <th>Qty Available</th>
+                <th>Bin</th>
+                <th>Expiry</th>
+                <th>LIMS Sample</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for lot in quarantine_lots %}
+            <tr>
+                <td><strong>{{ lot.lot_number }}</strong></td>
+                <td>{{ lot.material.name }}</td>
+                <td>{{ lot.qty_available }} {{ lot.material.uom }}</td>
+                <td>{{ lot.bin_location }}</td>
+                <td>{{ lot.expiry_date|default:"—" }}</td>
+                <td><span class="badge warn">{{ lot.lims_sample_ref|default:"Pending Intake" }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <div class="empty">No lots currently in quarantine.</div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-head"><h2>Approved Raw Material Lots</h2></div>
+    {% if approved_lots %}
+    <table>
+        <thead>
+            <tr><th>Lot #</th><th>Material</th><th>Qty Available</th><th>Bin</th><th>Expiry</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+            {% for lot in approved_lots %}
+            <tr>
+                <td><strong>{{ lot.lot_number }}</strong></td>
+                <td>{{ lot.material.name }}</td>
+                <td>{{ lot.qty_available }} {{ lot.material.uom }}</td>
+                <td>{{ lot.bin_location }}</td>
+                <td>{{ lot.expiry_date|default:"—" }}</td>
+                <td><span class="badge ok">Approved</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <div class="empty">No approved material lots available yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

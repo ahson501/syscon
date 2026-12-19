@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Syscon LIMS — ISO 17025 & cGMP LIMS{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    /* Django form widget styling */
+    .lab-form input[type="text"],
+    .lab-form input[type="number"],
+    .lab-form input[type="email"],
+    .lab-form input[type="password"],
+    .lab-form input[type="date"],
+    .lab-form input[type="datetime-local"],
+    .lab-form select,
+    .lab-form textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.875rem;
+      background-color: #ffffff;
+      color: #0f172a;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .lab-form input:focus, .lab-form select:focus, .lab-form textarea:focus {
+      outline: none;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+    .lab-form input[type="checkbox"] {
+      width: 1rem; height: 1rem; accent-color: #0284c7; border-radius: 0.25rem;
+    }
+    .lab-form input[type="file"] {
+      font-size: 0.85rem; color: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+  <!-- SIDEBAR -->
+  <aside class="w-full md:w-64 bg-slate-900 text-slate-200 flex flex-col shrink-0 border-r border-slate-800">
+    <!-- Brand Header -->
+    <div class="px-5 py-5 border-b border-slate-800 flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-sky-500 flex items-center justify-center text-slate-950 font-bold text-lg shadow-sm">
+        SyS
+      </div>
+      <div>
+        <div class="font-bold text-white tracking-tight leading-tight">Syscon LIMS</div>
+        <div class="text-[11px] uppercase tracking-wider text-sky-400 font-semibold">ISO 17025 · cGMP LIMS</div>
+      </div>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 px-3 py-4 space-y-1 text-sm overflow-y-auto">
+      <a href="{% url 'lims:dashboard' %}"
+         class="flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium {% if request.resolver_match.url_name == 'dashboard' %}bg-sky-600 text-white{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+        <span>Operations Dashboard</span>
+      </a>
+
+      <div class="pt-4 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">Sample & Custody</div>
+      <a href="{% url 'lims:list' 'clients' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white">Clients & Agencies</a>
+      <a href="{% url 'lims:list' 'batches' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white">Batches & Cases</a>
+      <a href="{% url 'lims:list' 'samples' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white">Sample Registry</a>
+      <a href="{% url 'lims:list' 'custody' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white">Chain of Custody</a>
+
+      <div class="pt-4 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">Analytical & QA/QC</div>
+      <a href="{% url 'lims:list' 'methods' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white">SOP Test Methods</a>
+      <a href="{% url 'lims:list' 'results' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white">Test Results & OCR</a>
+      <a href="{% url 'lims:list' 'oos' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white">OOS / CAPA Tracker</a>
+      <a href="{% url 'lims:list' 'certificates' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white">Certificates (CoA)</a>
+
+      <div class="pt-4 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">Resources & Compliance</div>
+      <a href="{% url 'lims:list' 'instruments' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white">Instruments & Calibration</a>
+      <a href="{% url 'lims:list' 'reagents' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white">Reagent Inventory</a>
+      <a href="{% url 'lims:list' 'audit' %}" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white">21 CFR Part 11 Audit</a>
+    </nav>
+
+    <!-- Staff Identity & E-Signature PIN Footer -->
+    <div class="p-4 border-t border-slate-800 bg-slate-950/60 text-xs">
+      <div class="font-semibold text-white truncate">{{ request.user.get_full_name|default:request.user.username }}</div>
+      {% if request.user.lab_profile %}
+        <div class="text-sky-400 mt-0.5">{{ request.user.lab_profile.get_role_display }}</div>
+        <div class="text-slate-400 font-mono-code text-[11px] mt-0.5">ID: {{ request.user.lab_profile.employee_id }}</div>
+      {% endif %}
+      <div class="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between">
+        <a href="{% url 'lims:own-pin' %}" class="text-amber-400 hover:text-amber-300 font-medium">E-Signature PIN</a>
+        <form method="post" action="{% url 'sysportal:sysportal_logout' %}" class="inline">
+          {% csrf_token %}
+          <button type="submit" class="text-slate-400 hover:text-white">Sign out</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT WORKSPACE -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Compliance Strip -->
+    <header class="bg-white border-b border-slate-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-2 text-xs text-slate-500">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>ALCOA+ Audit Logging Active</span>
+        <span class="text-slate-300">|</span>
+        <span class="font-mono-code text-slate-600">{% now "Y-m-d H:i" %}</span>
+      </div>
+      <div class="flex items-center gap-3">
+        {% block header_actions %}{% endblock %}
+      </div>
+    </header>
+
+    <!-- Django Messages -->
+    {% if messages %}
+      <div class="px-6 pt-4 space-y-2">
+        {% for message in messages %}
+          <div class="px-4 py-3 rounded-lg border text-sm font-medium flex items-center justify-between
+            {% if message.tags == 'error' %}bg-rose-50 border-rose-300 text-rose-900
+            {% elif message.tags == 'warning' %}bg-amber-50 border-amber-300 text-amber-900
+            {% elif message.tags == 'success' %}bg-emerald-50 border-emerald-300 text-emerald-900
+            {% else %}bg-sky-50 border-sky-300 text-sky-900{% endif %}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Page Body -->
+    <main class="flex-1 p-6 max-w-7xl w-full mx-auto">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="px-6 py-3 border-t border-slate-200 bg-white text-xs text-slate-400 flex justify-between">
+      <span>Syscon LIMS · Enterprise Quality & Analytical Suite</span>
+      <span>21 CFR Part 11 / ISO/IEC 17025 Compliant</span>
+    </footer>
+  </div>
+
+</body>
+</html>

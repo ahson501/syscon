@@ -1,0 +1,75 @@
+{% extends "sysportal/pharma_base.html" %}
+{% block title %}QMS Dashboard | SySCon Suite{% endblock %}
+{% block nav_qms %}active{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>QMS &mdash; Deviations &amp; Batch Release</h1>
+        <p>Step 8 &amp; 9: Quality investigations, CAPA tracking, and QA/QP final batch release.</p>
+    </div>
+    <a href="/admin/qms/batchrelease/add/" class="btn-admin">+ New Batch Release</a>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Open Deviations</div><div class="kpi-val">{{ open_deviations|length }}</div></div>
+    <div class="kpi gold"><div class="kpi-label">Batches Awaiting Release</div><div class="kpi-val">{{ awaiting_release|length }}</div></div>
+    <div class="kpi"><div class="kpi-label">Recent Decisions</div><div class="kpi-val">{{ recent_releases|length }}</div></div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h2>Open Deviations &amp; CAPA</h2>
+        <a href="/admin/qms/deviation/" style="font-size:.82rem;color:#0f2747;font-weight:600;text-decoration:none;">View all &rarr;</a>
+    </div>
+    {% if open_deviations %}
+    <table>
+        <thead>
+            <tr><th>Dev #</th><th>Batch</th><th>Severity</th><th>Status</th><th>Reported</th></tr>
+        </thead>
+        <tbody>
+            {% for dev in open_deviations %}
+            <tr>
+                <td><strong>{{ dev.dev_number }}</strong></td>
+                <td>{{ dev.batch_record.production_order.batch_number|default:"—" }}</td>
+                <td><span class="badge {% if dev.severity == 'CRITICAL' or dev.severity == 'MAJOR' %}bad{% else %}warn{% endif %}">{{ dev.get_severity_display }}</span></td>
+                <td>{{ dev.get_status_display }}</td>
+                <td>{{ dev.reported_at|date:"d M Y" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <div class="empty">No open deviations.</div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-head"><h2>Recent Batch Release Decisions</h2></div>
+    {% if recent_releases %}
+    <table>
+        <thead>
+            <tr><th>Batch #</th><th>Product</th><th>CoA</th><th>Decision</th><th>Reviewed By</th><th>Date</th></tr>
+        </thead>
+        <tbody>
+            {% for rel in recent_releases %}
+            <tr>
+                <td><strong>{{ rel.batch_record.production_order.batch_number }}</strong></td>
+                <td>{{ rel.batch_record.production_order.product.name }}</td>
+                <td>{{ rel.coa.coa_number|default:"—" }}</td>
+                <td>
+                    <span class="badge {% if rel.decision == 'RELEASED' %}ok{% elif rel.decision == 'REJECTED' %}bad{% else %}warn{% endif %}">
+                        {{ rel.get_decision_display }}
+                    </span>
+                </td>
+                <td>{{ rel.reviewed_by.get_full_name|default:rel.reviewed_by.username }}</td>
+                <td>{{ rel.decided_at|date:"d M Y" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <div class="empty">No batch release decisions recorded yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,258 @@
+{% extends "LMS/base.html" %}
+
+{% block title %}HOD Dashboard | TechExe LMS{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+  
+  <!-- Welcome Banner -->
+  <div class="mb-8 p-6 bg-gradient-to-r from-emerald-700 to-teal-800 text-white rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center md:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold flex items-center gap-2">
+        <span>🏛️</span> Department & Faculty Management
+      </h1>
+      <p class="text-xs text-emerald-100 mt-1">Manage departmental faculty, allocate course sections, and approve visiting faculty claims.</p>
+    </div>
+    <div class="mt-4 md:mt-0">
+      <span class="text-xs font-semibold px-3 py-1.5 bg-white/20 border border-white/30 rounded-full">
+        Welcome, {{ request.user.username }} (HOD)
+      </span>
+    </div>
+  </div>
+
+    <!-- Primary Management Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- Course Fee Configuration Card (Admin & HOD Only) -->
+    <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm mt-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-md font-bold text-gray-900 flex items-center gap-2">
+            <span>💰</span> Course Fee Management (Admin / HOD)
+          </h2>
+          <p class="text-xs text-gray-500 mt-0.5">Set or update enrollment fees (PKR) for initialized courses.</p>
+        </div>
+        <span class="px-3 py-1 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-full border border-indigo-100">
+          {{ all_courses|length }} Course{{ all_courses|length|pluralize }}
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-xs">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-2.5 text-left font-bold text-gray-600 uppercase">Course Title</th>
+              <th class="px-4 py-2.5 text-left font-bold text-gray-600 uppercase">Instructor</th>
+              <th class="px-4 py-2.5 text-left font-bold text-gray-600 uppercase">Current Fee</th>
+              <th class="px-4 py-2.5 text-left font-bold text-gray-600 uppercase">Update Fee (PKR)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            {% for course in all_courses %}
+              <tr class="hover:bg-gray-50/70">
+                <td class="px-4 py-3 font-bold text-gray-900">{{ course.title }}</td>
+                <td class="px-4 py-3 text-gray-600">
+                  {{ course.instructor.get_full_name|default:course.instructor.username }}
+                </td>
+                <td class="px-4 py-3 font-mono font-bold text-emerald-700">
+                  PKR {{ course.price|default:"0.00" }}
+                </td>
+                <td class="px-4 py-3">
+                  <form action="{% url 'update_course_fee' %}" method="POST" class="flex flex-wrap items-center gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="course_id" value="{{ course.id }}">
+                    <input type="number" name="price" step="0.01" min="0"
+                          value="{{ course.price|default:'3500.00' }}" required
+                          class="w-32 px-2.5 py-1.5 border border-gray-300 rounded-lg font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <input type="text" name="fee_note"
+                          value="{{ course.fee_details|default:'' }}"
+                          placeholder="Optional fee / installment note"
+                          class="w-44 px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <button type="submit"
+                            class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg transition">
+                      Save Fee
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4" class="px-4 py-6 text-center text-gray-400">No courses initialized yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <!-- Faculty Invitations Card -->
+    <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-md font-bold text-gray-900 flex items-center gap-2">
+          <span>👥</span> Faculty Invitations
+        </h2>
+        <a href="{% url 'invite_faculty' %}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition">
+          + Invite Faculty
+        </a>
+      </div>
+      {% if pending_invitations %}
+        <!-- Invitation list -->
+      {% else %}
+        <p class="text-xs text-gray-400 italic py-4">No pending faculty invitations.</p>
+      {% endif %}
+    </div>
+
+    <!-- Visiting Faculty Payout Claims Card -->
+    <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+      <h2 class="text-md font-bold text-gray-900 mb-4 flex items-center gap-2">
+        <span>💰</span> Visiting Faculty Payout Claims
+      </h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs text-gray-600">
+          <thead class="bg-gray-50 uppercase text-gray-500 border-b">
+            <tr>
+              <th class="py-2.5 px-3">Faculty</th>
+              <th class="py-2.5 px-3">Sessions</th>
+              <th class="py-2.5 px-3">Amount</th>
+              <th class="py-2.5 px-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            {% for claim in pending_claims %}
+              <tr>
+                <td class="py-2.5 px-3 font-bold text-gray-900">{{ claim.faculty.username }}</td>
+                <td class="py-2.5 px-3">{{ claim.completed_sessions_count }}</td>
+                <td class="py-2.5 px-3 font-mono">PKR {{ claim.amount }}</td>
+                <td class="py-2.5 px-3 text-right">
+                  <form action="{% url 'approve_faculty_claim' claim.id %}" method="POST" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1 rounded">
+                      Approve
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4" class="py-6 text-center text-gray-400 italic">No pending payout claims requiring approval.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Course Section Allocations -->
+  <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm mb-8">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="text-md font-bold text-gray-900 flex items-center gap-2">
+          <span>📚</span> Departmental Course Section Allocations
+        </h2>
+        <p class="text-xs text-gray-500 mt-0.5">Assign course sections to active internal and visiting faculty members.</p>
+      </div>
+      
+      <!-- + ADD SECTION BUTTON -->
+      <button onclick="document.getElementById('addSectionModal').classList.remove('hidden')" 
+              class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow transition flex items-center gap-1.5">
+        <span>➕</span> Add Section
+      </button>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs text-gray-600">
+        <thead class="bg-gray-50 uppercase text-gray-500 border-b">
+          <tr>
+            <th class="py-3 px-4">Course Title</th>
+            <th class="py-3 px-4">Section Name</th>
+            <th class="py-3 px-4">Assigned Instructor</th>
+            <th class="py-3 px-4 text-center">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for section in course_sections %}
+            <tr class="hover:bg-gray-50 transition">
+              <td class="py-3 px-4 font-bold text-gray-900">{{ section.course.title }}</td>
+              <td class="py-3 px-4 font-mono text-indigo-600 font-bold">{{ section.name }}</td>
+              <td class="py-3 px-4">{{ section.instructor.get_full_name|default:section.instructor.username }}</td>
+              <td class="py-3 px-4 text-center">
+                <span class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">
+                  Active Allocation
+                </span>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4" class="py-8 text-center text-gray-400 italic">No active course sections found. Click "+ Add Section" above to create one.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- 🛠️ CREATE SECTION MODAL -->
+<div id="addSectionModal" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+  <div class="bg-white rounded-2xl shadow-xl border border-gray-200 max-w-md w-full p-6 relative">
+    
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-base font-bold text-gray-900 flex items-center gap-2">
+        <span>📚</span> Create Course Section
+      </h3>
+      <button onclick="document.getElementById('addSectionModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-lg font-bold">
+        &times;
+      </button>
+    </div>
+
+    <form action="{% url 'create_section' %}" method="POST" class="space-y-4">
+      {% csrf_token %}
+
+      <!-- Select Course -->
+      <div>
+        <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Target Course</label>
+        <select name="course_id" class="w-full text-xs px-3 py-2 border rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none" required>
+          <option value="" disabled selected>Select course...</option>
+          {% for course in courses %}
+            <option value="{{ course.id }}">{{ course.title }} ({{ course.slug }})</option>
+          {% empty %}
+            <option value="" disabled>No courses created yet</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Section Name -->
+      <div>
+        <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Section Name / Code</label>
+        <input type="text" name="name" placeholder="e.g. Section A or SEC-101" 
+               class="w-full text-xs px-3 py-2 border rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none" required>
+      </div>
+
+      <!-- Assign Instructor -->
+      <div>
+        <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Assign Instructor</label>
+        <select name="instructor_id" class="w-full text-xs px-3 py-2 border rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none" required>
+          <option value="" disabled selected>Select instructor...</option>
+          {% for inst in instructors %}
+            <option value="{{ inst.id }}">{{ inst.get_full_name|default:inst.username }} ({{ inst.email }})</option>
+          {% empty %}
+            <option value="" disabled>No instructors available</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('addSectionModal').classList.add('hidden')" 
+                class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition">
+          Cancel
+        </button>
+        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow transition">
+          Save Section
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

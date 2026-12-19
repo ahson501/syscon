@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Label — {{ sample.sample_id }}</title>
+  <style>
+    /* Exact 50mm x 25mm (2" x 1") thermal label dimensions */
+    @page {
+      size: 50mm 25mm;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      color: #000000;
+    }
+
+    /* Screen-only control bar */
+    .no-print-bar {
+      margin-bottom: 16px;
+      display: flex;
+      gap: 10px;
+      background: #0f172a;
+      padding: 10px 16px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .no-print-bar button, .no-print-bar a {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 6px;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-print { background: #0284c7; color: #ffffff; }
+    .btn-back { background: #334155; color: #f8fafc; }
+
+    /* Physical Sticker Container */
+    .sticker {
+      width: 50mm;
+      height: 25mm;
+      background: #ffffff;
+      padding: 1.5mm 2mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.8mm;
+      overflow: hidden;
+      border: 1px dashed #94a3b8; /* Guide border on screen only */
+    }
+
+    .qr-box {
+      width: 20mm;
+      height: 20mm;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-box img {
+      width: 20mm;
+      height: 20mm;
+      display: block;
+    }
+
+    .meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 21mm;
+    }
+
+    .lab-tag {
+      font-size: 5.5pt;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      border-bottom: 0.3mm solid #000;
+      padding-bottom: 0.4mm;
+    }
+
+    .sample-id {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 8.5pt;
+      font-weight: 900;
+      line-height: 1.05;
+      margin-top: 0.6mm;
+      word-break: break-all;
+    }
+
+    .sample-name {
+      font-size: 6.2pt;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sub-line {
+      font-size: 5.5pt;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .storage-pill {
+      display: inline-block;
+      background: #000000;
+      color: #ffffff;
+      font-size: 5.5pt;
+      font-weight: 700;
+      padding: 0.3mm 1.2mm;
+      margin-top: 0.4mm;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        display: block;
+        min-height: auto;
+      }
+      .no-print-bar {
+        display: none !important;
+      }
+      .sticker {
+        border: none;
+        page-break-after: always;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="no-print-bar">
+    <button class="btn-print" onclick="window.print()">Print Thermal Sticker (50×25mm)</button>
+    <a class="btn-back" href="{% url 'lims:detail' 'samples' sample.pk %}">Back to Sample</a>
+  </div>
+
+  <div class="sticker">
+    <div class="qr-box">
+      <img src="data:image/svg+xml;base64,{{ qr_svg_b64 }}" alt="{{ sample.sample_id }}">
+    </div>
+
+    <div class="meta">
+        <div>
+          <div class="lab-tag">Syscon LIMS</div>
+          <div class="sample-id">{{ sample.sample_id }}</div>
+          <div class="sample-name">{{ sample.description|default:sample.external_ref_code|default:"Sample" }}</div>
+        </div>
+  
+        <div>
+          {% if sample.batch %}
+            <div class="sub-line">Ref: {{ sample.batch.batch_number }}</div>
+          {% endif %}
+          <div class="sub-line">Rcv: {{ sample.batch.received_at|default:sample.created_at|date:"Y-m-d" }}</div>
+          {% if sample.storage_condition %}
+            <span class="storage-pill">{{ sample.get_storage_condition_display|default:sample.storage_condition }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

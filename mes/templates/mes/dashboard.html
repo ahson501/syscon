@@ -1,0 +1,70 @@
+{% extends "sysportal/pharma_base.html" %}
+{% block title %}MES Dashboard | SySCon Suite{% endblock %}
+{% block nav_mes %}active{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>MES &mdash; Manufacturing &amp; Packaging</h1>
+        <p>Step 5 &amp; 7: Production orders, Electronic Batch Manufacturing Records (eBMR), and packaging.</p>
+    </div>
+    <a href="/admin/mes/productionorder/add/" class="btn-admin">+ New Production Order</a>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Active Production Orders</div><div class="kpi-val">{{ active_orders|length }}</div></div>
+    <div class="kpi gold"><div class="kpi-label">Open eBMR Batches</div><div class="kpi-val">{{ open_batches|length }}</div></div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h2>Active Production Orders</h2>
+        <a href="/admin/mes/productionorder/" style="font-size:.82rem;color:#0f2747;font-weight:600;text-decoration:none;">Manage all &rarr;</a>
+    </div>
+    {% if active_orders %}
+    <table>
+        <thead>
+            <tr><th>Order #</th><th>Batch #</th><th>Product</th><th>Planned Qty</th><th>Status</th><th>Start Date</th></tr>
+        </thead>
+        <tbody>
+            {% for order in active_orders %}
+            <tr>
+                <td><strong>{{ order.order_number }}</strong></td>
+                <td>{{ order.batch_number }}</td>
+                <td>{{ order.product.name }}</td>
+                <td>{{ order.planned_qty }} {{ order.bom.uom }}</td>
+                <td><span class="badge {% if order.status == 'IN_PROGRESS' %}warn{% else %}info{% endif %}">{{ order.get_status_display }}</span></td>
+                <td>{{ order.planned_start|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <div class="empty">No active production orders.</div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-head"><h2>Open Electronic Batch Records (eBMR)</h2></div>
+    {% if open_batches %}
+    <table>
+        <thead>
+            <tr><th>Batch #</th><th>Product</th><th>Status</th><th>Started</th><th>Yield</th></tr>
+        </thead>
+        <tbody>
+            {% for br in open_batches %}
+            <tr>
+                <td><strong>{{ br.production_order.batch_number }}</strong></td>
+                <td>{{ br.production_order.product.name }}</td>
+                <td><span class="badge {% if br.status == 'AWAITING_QC' %}warn{% else %}info{% endif %}">{{ br.get_status_display }}</span></td>
+                <td>{{ br.started_at|date:"d M Y H:i"|default:"Not started" }}</td>
+                <td>{{ br.yield_qty|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <div class="empty">No open batch records.</div>
+    {% endif %}
+</div>
+{% endblock %}

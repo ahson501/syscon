@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Certificate Verification — TechExe LabCore</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+  <div class="max-w-lg w-full bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden">
+    <!-- Top Brand Strip -->
+    <div class="bg-slate-900 px-6 py-4 flex items-center justify-between text-white">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-sky-500 text-slate-950 font-bold flex items-center justify-center">TL</div>
+        <div>
+          <div class="font-bold text-sm leading-tight">TechExe LabCore</div>
+          <div class="text-[10px] uppercase tracking-wider text-sky-400">Authenticity Verification Portal</div>
+        </div>
+      </div>
+      <span class="text-[11px] mono text-slate-400">ISO 17025</span>
+    </div>
+
+    <!-- Verification Verdict Banner -->
+    <div class="p-6">
+      {% if coa.is_revoked %}
+        <div class="p-4 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 mb-6">
+          <div class="text-xs font-bold uppercase tracking-wider text-rose-700">Status: Revoked</div>
+          <div class="text-lg font-bold mt-0.5">This Certificate Has Been Revoked</div>
+          <p class="text-xs mt-1">Do not rely on this document for regulatory, commercial, or evidentiary release.</p>
+        </div>
+      {% elif intact == False %}
+        <div class="p-4 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 mb-6">
+          <div class="text-xs font-bold uppercase tracking-wider text-rose-700">Integrity Alert</div>
+          <div class="text-lg font-bold mt-0.5">Cryptographic Signature Mismatch</div>
+          <p class="text-xs mt-1">The digital signature hash for this record failed verification.</p>
+        </div>
+      {% else %}
+        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 mb-6">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">Status: Authentic &amp; Valid</div>
+          <div class="text-lg font-bold mt-0.5">Verified Official Laboratory Certificate</div>
+          <p class="text-xs text-emerald-800 mt-1">Cryptographic signature verified against TechExe LabCore issuing registry.</p>
+        </div>
+      {% endif %}
+
+      <!-- Non-Confidential Public Metadata Only -->
+      <dl class="divide-y divide-slate-100 text-sm border border-slate-200 rounded-xl overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50/60 flex justify-between gap-4">
+          <dt class="text-slate-500 font-medium">Certificate Number</dt>
+          <dd class="font-bold text-slate-900 mono">{{ coa.coa_number }}</dd>
+        </div>
+        <div class="px-4 py-3 flex justify-between gap-4">
+          <dt class="text-slate-500 font-medium">Document Type</dt>
+          <dd class="font-semibold text-slate-800">{{ coa.get_document_type_display }}</dd>
+        </div>
+        <div class="px-4 py-3 bg-slate-50/60 flex justify-between gap-4">
+          <dt class="text-slate-500 font-medium">Issued Timestamp</dt>
+          <dd class="font-medium text-slate-800 mono">{{ coa.issued_at|date:"Y-m-d H:i" }} UTC</dd>
+        </div>
+        <div class="px-4 py-3 flex justify-between gap-4">
+          <dt class="text-slate-500 font-medium">QA Authorized Signatory</dt>
+          <dd class="font-semibold text-slate-900">{{ approver }}</dd>
+        </div>
+        <div class="px-4 py-3 bg-slate-50/60 flex justify-between gap-4">
+          <dt class="text-slate-500 font-medium">Verification UUID</dt>
+          <dd class="text-xs text-slate-500 mono break-all text-right">{{ coa.verification_uuid }}</dd>
+        </div>
+      </dl>
+
+      <p class="mt-5 text-[11px] text-slate-400 text-center leading-relaxed">
+        In accordance with ISO/IEC 17025 confidentiality rules, analytical readings and client details are omitted from public QR verification.
+      </p>
+    </div>
+  </div>
+
+</body>
+</html>

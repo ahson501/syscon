@@ -1,0 +1,149 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ user.username }}'s Profile</title>
+    <!-- CSS -->
+    <link rel="stylesheet" href="{% static 'frontend/dist/assets/iccbs-CDR8rDBf.css' %}">
+</head>
+<body class="profile-page">
+
+    <!-- Hero Section -->
+    <header class="hero">
+        <div class="hero-content">
+            {% if profile.profile_picture %}
+                <img src="{{ profile.profile_picture.url }}" alt="{{ profile.full_name }}" class="profile-pic">
+            {% else %}
+                <img src="{% static 'images/services/ICCBS.jpeg' %}" alt="Default Profile Picture" class="profile-pic">
+            {% endif %}
+
+            <h1>{{ user.get_full_name }}</h1>
+            <p class="designation">{{ user.profile.designation|default:"Chemistry Enthusiast" }}</p>
+        </div>
+    </header>
+
+    <!-- Profile Container -->
+    <main class="container">
+        <!-- About Section -->
+        <section class="about">
+            <h2>About Me</h2>
+            <p>{{ user.profile.bio|default:"No bio available."|safe }}</p>
+        </section>
+        <!-- Update Profile Form -->
+        <section class="update-form">
+            <h2>Update Profile</h2>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <!-- Rendering user form (if needed) -->
+                {{ user_form.as_p }}
+
+                <!-- Profile Fields -->
+                <fieldset>
+                    <legend>Profile Information</legend>
+                    
+                    <!-- Personal Website/Portfolio -->
+                    <label for="link1">Computational Experiments-01:</label>
+                    {{ profile_form.link1 }}
+
+                    <label for="link2">Computational Experiments-02:</label>
+                    {{ profile_form.link2 }}
+
+                    <label for="link3">Computational Experiments-03:</label>
+                    {{ profile_form.link3 }}
+
+                    <!-- Profile Picture -->
+                    <label for="profile_picture">Profile Picture:</label>
+                    {{ profile_form.profile_picture }}
+                    
+                    <!-- Full Name -->
+                    <label for="full_name">Full Name:</label>
+                    {{ profile_form.full_name }}
+
+                    <!-- Bio -->
+                    <label for="bio">Bio:</label>
+                    {{ profile_form.bio }}
+                    
+                    <!-- Country -->
+                    <label for="country">Country:</label>
+                    {{ profile_form.country }}
+
+                    <!-- City -->
+                    <label for="city">City:</label>
+                    {{ profile_form.city }}
+                </fieldset>
+
+                <!-- Academic and Professional Details -->
+                <fieldset>
+                    <legend>Academic and Professional Details</legend>
+                    
+                    <!-- Highest Qualification -->
+                    <label for="highest_qualification">Highest Qualification:</label>
+                    {{ profile_form.highest_qualification }}
+
+                    <!-- Specialization -->
+                    <label for="specialization">Specialization:</label>
+                    {{ profile_form.specialization }}
+                    
+                    <!-- Institution -->
+                    <label for="institution">Institution:</label>
+                    {{ profile_form.institution }}
+                </fieldset>
+
+                <!-- Skills and Links -->
+                <fieldset>
+                    <legend>Skills and Links</legend>
+                    
+                    <!-- Skills -->
+                    <label for="skills">Skills:</label>
+                    {{ profile_form.skills }}
+
+                    <!-- Frequently Used Tools -->
+                    <label for="tools">Frequently Used Tools:</label>
+                    {{ profile_form.tools }}
+                    
+                    <!-- LinkedIn -->
+                    <label for="linkedin">LinkedIn:</label>
+                    {{ profile_form.linkedin }}
+                    
+                    <!-- GitHub -->
+                    <label for="github">GitHub:</label>
+                    {{ profile_form.github }}
+                    
+                    <!-- Google Scholar -->
+                    <label for="google_scholar">Google Scholar:</label>
+                    {{ profile_form.google_scholar }}
+                    
+                    <!-- Contact Information -->
+                    <h3>Contact Information</h3>
+
+                    
+                    <label for="contact_email">Email:</label>
+                    {{ profile_form.contact_email }}
+                    
+                    <label for="phone_number">Phone:</label>
+                    {{ profile_form.phone_number }}
+
+                    <label for="whatsapp_number">WhatsApp:</label>
+                    {{ profile_form.whatsapp_number }}
+                    
+                <button type="submit" class="btn save">Save Changes</button>
+            </form>
+        </section>
+
+        <!-- Profile Links -->
+        <section class="profile-links">
+            <a href="{% url 'iccbs:iccbshome' %}" class="btn">Go Back</a>
+            <a href="{% url 'iccbs:iccbs_logout' %}" class="btn logout">Logout</a>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2025 ICCBS Community | All rights reserved.</p>
+    </footer>
+
+</body>
+</html>

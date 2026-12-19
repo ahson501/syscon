@@ -1,0 +1,184 @@
+{% extends "LMS/base.html" %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-8">
+  
+  <!-- Course Header -->
+  <div class="mb-8">
+    <h1 class="text-4xl font-extrabold text-gray-900 mb-4">{{ course.title }}</h1>
+    <div class="prose max-w-none text-gray-700 mb-6">
+      {{ course.description|safe }}
+    </div>
+    
+    <!-- ENROLLMENT HEADER, PAYMENT STATUS & LECTURE RECORDINGS ACTION -->
+    <div class="flex flex-wrap items-center gap-3">
+      {% if is_faculty_or_hod %}
+        <button type="button"
+                disabled
+                title="Enrollment is disabled for Instructors, Visiting Faculty, and HODs"
+                class="bg-gray-200 text-gray-500 font-semibold px-6 py-3 rounded-lg border border-gray-300 cursor-not-allowed opacity-75 inline-flex items-center gap-2">
+          <span>🚫</span>
+          <span>Enrollment Disabled (Faculty / HOD)</span>
+        </button>
+      {% elif not enrollment %}
+        {% if is_student %}
+          <form action="{% url 'enroll_course' slug=course.slug %}" method="POST" class="inline-block">
+            {% csrf_token %}
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-6 py-3 rounded-lg shadow transition">
+              Enroll Now (PKR {{ course.price|default:"3,500.00" }})
+            </button>
+          </form>
+        {% endif %}
+      {% elif is_access_granted %}
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+          </svg>
+          <span>You are fully enrolled and verified for this course.</span>
+        </div>
+      {% else %}
+        <div class="w-full p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center justify-between">
+          <span>⚠️ Payment Pending Verification. Download your bank voucher from the student dashboard to complete payment.</span>
+          <a href="{% url 'student_dashboard' %}" class="underline hover:text-amber-900 transition">Go to Dashboard →</a>
+        </div>
+      {% endif %}
+
+      {% if is_access_granted %}
+        <a href="{% url 'course_recordings' slug=course.slug %}"
+           class="px-5 py-3 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-lg shadow transition inline-flex items-center gap-1.5">
+          <span>🎬</span>
+          <span>{% if is_faculty_or_hod %}Upload / Manage Recordings{% else %}Lecture Recordings{% endif %}</span>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- 🎓 CERTIFICATE BANNER (Renders when enrolled, verified, & certificate issued) -->
+  {% if certificate and is_access_granted and not is_faculty_or_hod %}
+    <div class="mb-8 p-4 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between shadow-sm">
+      <div>
+        <h3 class="font-bold text-emerald-900">🎉 Congratulations! You completed this course.</h3>
+        <p class="text-xs text-emerald-700">Your official certificate of completion is ready.</p>
+      </div>
+      <a href="{% url 'download_certificate' certificate.id %}" 
+         class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm px-4 py-2 rounded-lg shadow transition">
+        🎓 Download Certificate (PDF)
+      </a>
+    </div>
+  {% endif %}
+
+  <!-- 🎥 Course Live Sessions Section -->
+  <div class="mb-8 bg-white p-6 rounded-lg shadow border border-gray-100">
+    <h2 class="text-xl font-bold mb-4 text-gray-900 flex items-center gap-2">
+      <span>🎥</span> Live Instructor-Led Sessions
+    </h2>
+    
+    {% for session in course.live_sessions.all %}
+      <div class="p-4 border rounded-lg mb-3 flex items-center justify-between transition-colors {% if session.is_live %}bg-emerald-50 border-emerald-300{% else %}bg-gray-50 border-gray-200{% endif %}">
+        <div>
+          <h3 class="font-semibold text-sm text-gray-800">{{ session.title }}</h3>
+          <p class="text-xs text-gray-500 mt-1">📅 {{ session.start_time|date:"M d, Y @ h:i A" }} ({{ session.duration_minutes }} mins)</p>
+        </div>
+
+        <div>
+          <!-- 1. LIVE NOW (Requires Verified Payment or Faculty/HOD) -->
+          {% if session.is_live and is_access_granted %}
+            <a href="{% url 'live_session_room' session.id %}" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-4 py-2 rounded-lg font-bold animate-pulse inline-flex items-center gap-1 shadow">
+              🔴 Join Live Now
+            </a>
+          {% elif session.is_live %}
+            <span class="text-xs text-amber-600 font-bold px-3 py-1 bg-amber-100 rounded-md border border-amber-200">
+              🔒 Payment Pending
+            </span>
+
+          <!-- 2. RECORDING AVAILABLE (Requires Verified Payment or Faculty/HOD) -->
+          {% elif session.recording_url and is_access_granted %}
+            <a href="{{ session.recording_url }}" target="_blank" rel="noopener noreferrer" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-2 rounded-lg font-medium transition">
+              📺 Watch Recording
+            </a>
+          {% elif session.recording_url %}
+            <span class="text-xs text-amber-600 font-bold px-3 py-1 bg-amber-100 rounded-md border border-amber-200">
+              🔒 Payment Pending
+            </span>
+
+          <!-- 3. SESSION HAS PASSED / CONCLUDED (Past Due Date) -->
+          {% elif session.start_time < timezone.now or session.status == 'COMPLETED' %}
+            <span class="text-xs text-gray-400 font-medium px-3 py-1 bg-gray-100 rounded-md">
+              Session Ended
+            </span>
+
+          <!-- 4. FUTURE UPCOMING SESSION (Gated by Enrollment) -->
+          {% elif is_access_granted %}
+            <span class="text-xs text-blue-600 font-medium px-3 py-1 bg-blue-50 rounded-md border border-blue-100">
+              Upcoming
+            </span>
+          {% elif enrollment %}
+            <span class="text-xs text-amber-600 font-medium px-3 py-1 bg-amber-50 rounded-md border border-amber-100">
+              🔒 Payment Pending
+            </span>
+          {% else %}
+            <span class="text-xs text-gray-400 font-medium px-3 py-1 bg-gray-100 rounded-md">
+              🔒 Enroll to Access
+            </span>
+          {% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <p class="text-xs text-gray-500 italic">No live sessions scheduled for this course yet.</p>
+    {% endfor %}
+  </div>
+
+  <!-- Course Curriculum Module Loop -->
+  <h2 class="text-2xl font-bold text-gray-900 mb-4">Course Curriculum</h2>
+  <div class="space-y-4">
+    {% for module in modules %}
+      <div class="border rounded-lg bg-white overflow-hidden shadow-sm">
+        <div class="bg-gray-50 px-6 py-3 border-b font-semibold text-gray-800">
+          Module {{ module.order }}: {{ module.title }}
+        </div>
+        <ul class="divide-y divide-gray-100">
+          {% for lesson in module.lessons.all %}
+            <li class="px-6 py-3 flex items-center justify-between hover:bg-gray-50 transition-colors">
+              <span class="text-sm font-medium text-gray-700">{{ lesson.order }}. {{ lesson.title }}</span>
+              
+              <div>
+                <!-- 1. FULL ACCESS: Granted when status is ACTIVE/COMPLETED or user is Faculty/HOD -->
+                {% if is_access_granted %}
+                  <a href="{% url 'lesson_detail' pk=lesson.pk %}" class="text-xs text-indigo-600 font-semibold hover:text-indigo-800 hover:underline transition">
+                    {% if is_faculty_or_hod %}👁️ Preview Lesson{% else %}Start Lesson →{% endif %}
+                  </a>
+
+                <!-- 2. FREE PREVIEW: Unlocks if explicitly enabled on lesson -->
+                {% elif lesson.is_preview %}
+                  <a href="{% url 'lesson_detail' pk=lesson.pk %}" class="text-xs text-emerald-600 font-semibold hover:text-emerald-800 hover:underline flex items-center gap-1 transition">
+                    <span>👁️ Preview Lesson</span>
+                  </a>
+
+                <!-- 3. ENROLLED BUT PENDING ACCOUNTANT APPROVAL -->
+                {% elif enrollment %}
+                  <span class="text-[11px] font-bold text-amber-600 bg-amber-100 px-3 py-1.5 rounded-lg border border-amber-200">
+                    🔒 Payment Pending Approval
+                  </span>
+
+                <!-- 4. NOT ENROLLED -->
+                {% else %}
+                  <span class="text-xs text-gray-400 font-medium px-3 py-1 bg-gray-100 rounded-md">
+                    🔒 Locked
+                  </span>
+                {% endif %}
+              </div>
+            </li>
+          {% empty %}
+            <li class="px-6 py-3 text-xs text-gray-400 italic">
+              No lessons added to this module yet.
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% empty %}
+      <p class="text-xs text-gray-500 italic">No modules available for this course yet.</p>
+    {% endfor %}
+  </div>  
+
+</div>
+{% endblock %}

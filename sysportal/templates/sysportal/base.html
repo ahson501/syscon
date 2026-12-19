@@ -1,0 +1,52 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SyScon Login Portal{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'frontend/dist/assets/iccbs-CDR8rDBf.css' %}">
+    <style>
+        .d-none { display: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Welcome to SysCon Login Portal</h1>
+        <nav>
+            <ul>
+                {% if user.is_authenticated %}
+                    <li><a href="{% url 'sysportal:profile' %}">Profile</a></li>
+                    <li><a href="{% url 'sysportal:sysportal_logout' %}">Logout</a></li>
+                {% else %}
+                    <li><a href="{% url 'sysportal:sysportal_login' %}">Login</a></li>
+                    <li><a href="{% url 'sysportal:register' %}">Register (LMS)</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    <div class="portal-hero-wrapper">
+        <img src="{% static 'images/services/LEJ.jpeg' %}" alt="ICCBS Portal Backdrop" class="portal-hero-bg">
+        <main>
+            {% if messages %}
+                <div class="messages">
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% block content %}
+            {% endblock %}
+        </main>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 SYSCON TECHNOLOGIES</p>
+    </footer>
+
+</body>
+</html>

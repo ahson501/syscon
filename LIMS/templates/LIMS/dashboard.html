@@ -1,0 +1,106 @@
+{% extends "LIMS/base.html" %}
+{% block title %}Operations Dashboard — Syscon LIMS{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'lims:list' 'samples' %}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+    Sample Registry
+  </a>
+  <a href="{% url 'lims:list' 'results' %}" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-sm">
+    Bench Results Queue
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Laboratory Operations & Compliance Overview</h1>
+  <p class="text-sm text-slate-500 mt-1">Real-time QA/QC sign-off queues, OOS alerts, chain-of-custody exceptions, and asset calibration status.</p>
+</div>
+
+<!-- KPI SUMMARY STRIP -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+  {% for p in panels|slice:":4" %}
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+      <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ p.title }}</div>
+      <div class="mt-2 flex items-baseline justify-between">
+        <span class="text-3xl font-bold {% if 'OOS' in p.title or 'Seal' in p.title or 'expired' in p.title %}{% if p.count > 0 %}text-rose-600{% else %}text-slate-900{% endif %}{% else %}text-slate-900{% endif %}">
+          {{ p.count }}
+        </span>
+        {% if p.url %}
+          <a href="{{ p.url }}" class="text-xs font-medium text-sky-600 hover:text-sky-800">View all &rarr;</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- WORKFLOW QUEUE PANELS -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  {% for p in panels %}
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+      <!-- Panel Header -->
+      <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <h2 class="font-semibold text-slate-800 text-sm">{{ p.title }}</h2>
+          <span class="px-2 py-0.5 text-xs font-bold rounded-full
+            {% if 'OOS' in p.title or 'Seal' in p.title or 'expired' in p.title %}
+              {% if p.count > 0 %}bg-rose-100 text-rose-800{% else %}bg-slate-200 text-slate-700{% endif %}
+            {% else %}
+              bg-sky-100 text-sky-800
+            {% endif %}">
+            {{ p.count }}
+          </span>
+        </div>
+        {% if p.url %}
+          <a href="{{ p.url }}" class="text-xs font-semibold text-sky-600 hover:text-sky-800">Open Queue &rarr;</a>
+        {% endif %}
+      </div>
+
+      <!-- Panel Table -->
+      {% if p.rows %}
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/40">
+                {% for h in p.headers %}
+                  <th class="py-2.5 px-4">{{ h }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              {% for row in p.rows %}
+                <tr class="hover:bg-slate-50 transition-colors">
+                  {% for cell in row %}
+                    <td class="py-2.5 px-4 text-slate-700 align-middle">
+                      {% if cell.url %}
+                        <a href="{{ cell.url }}" class="font-semibold text-sky-700 hover:text-sky-900 hover:underline font-mono-code text-xs">
+                          {{ cell.label }}
+                        </a>
+                      {% else %}
+                        {% with val=cell|stringformat:"s" %}
+                          {% if "OOS" in val or "LOCKED" in val or "EXPIRED" in val %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-800">{{ val }}</span>
+                          {% elif "PASS" in val or "Approved" in val or "Calibrated" in val %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800">{{ val }}</span>
+                          {% elif "LOW STOCK" in val or "Pending" in val or "Awaiting" in val %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">{{ val }}</span>
+                          {% else %}
+                            <span>{{ cell }}</span>
+                          {% endif %}
+                        {% endwith %}
+                      {% endif %}
+                    </td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="p-8 text-center text-sm text-slate-400">
+          No active records in this queue.
+        </div>
+      {% endif %}
+    </section>
+  {% endfor %}
+</div>
+{% endblock %}
