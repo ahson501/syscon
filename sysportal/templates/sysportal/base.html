@@ -4,49 +4,279 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}SyScon Login Portal{% endblock %}</title>
+    <title>{% block title %}SySCon Portal{% endblock %}</title>
 
-    <link rel="stylesheet" href="{% static 'frontend/dist/assets/iccbs-CDR8rDBf.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+
     <style>
+        /* ==========================================================
+           SySCon Portal — Base Layout (Matches login.html Theme)
+           ========================================================== */
+        :root {
+            --navy-900: #0b1d38;
+            --navy-800: #0f2747;
+            --navy-700: #17345c;
+            --gold-500: #b8913a;
+            --gold-300: #e3c97f;
+            --gold-rgb: 184, 145, 58;
+            --paper:    #f3f5f9;
+            --surface:  #ffffff;
+            --ink:      #1b2433;
+            --ink-soft: #566176;
+            --line:     #d5dbe6;
+            --focus:    #2f5da8;
+            --danger:   #a4262c;
+            --danger-bg:#fdf1f1;
+            --success:  #166534;
+            --success-bg:#f0fdf4;
+            --info-bg:  #eff6ff;
+            --info-ink: #1e40af;
+
+            --font-serif: "Source Serif 4", "Georgia", "Times New Roman", serif;
+            --font-sans:  "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+        }
+
         .d-none { display: none; }
+
+        /* ---------- Top Header Bar ---------- */
+        .portal-header {
+            position: relative;
+            background: linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 60%, var(--navy-700) 100%);
+            border-bottom: 3px solid var(--gold-500);
+            color: #fff;
+            padding: 0.9rem clamp(1.25rem, 4vw, 3rem);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            box-shadow: 0 2px 12px rgba(11, 29, 56, 0.25);
+            z-index: 10;
+        }
+
+        .portal-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            color: #fff;
+        }
+
+        .portal-brand img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #fff;
+            object-fit: cover;
+            box-shadow: 0 0 0 2px rgba(var(--gold-rgb), 0.55);
+        }
+
+        .portal-brand span {
+            font-family: var(--font-serif);
+            font-size: 1.25rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+
+        .portal-nav ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .portal-nav a,
+        .portal-nav button {
+            display: inline-block;
+            padding: 0.45rem 0.9rem;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #e8edf6;
+            text-decoration: none;
+            background: transparent;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .portal-nav a:hover,
+        .portal-nav button:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--gold-300);
+        }
+
+        .portal-nav .nav-cta {
+            border-color: rgba(var(--gold-rgb), 0.65);
+            color: var(--gold-300);
+        }
+
+        .portal-nav .nav-cta:hover {
+            background: var(--gold-500);
+            color: var(--navy-900);
+            border-color: var(--gold-500);
+        }
+
+        /* ---------- Hero Wrapper & Architectural Grid ---------- */
+        .portal-hero-wrapper {
+            position: relative;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: clamp(2rem, 5vw, 3.5rem) clamp(1rem, 3vw, 2rem);
+            overflow: hidden;
+        }
+
+        .portal-hero-wrapper::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                repeating-linear-gradient(0deg,  rgba(15,39,71,.035) 0 1px, transparent 1px 44px),
+                repeating-linear-gradient(90deg, rgba(15,39,71,.035) 0 1px, transparent 1px 44px);
+            pointer-events: none;
+        }
+
+        .portal-hero-bg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(460px, 75vw);
+            opacity: 0.04;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .portal-main {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 64rem;
+        }
+
+        /* ---------- Messages / Alerts ---------- */
+        .messages {
+            list-style: none;
+            margin: 0 0 1.25rem;
+            padding: 0;
+            display: grid;
+            gap: 0.5rem;
+        }
+
+        .alert {
+            padding: 0.75rem 1rem;
+            font-size: 0.9rem;
+            border-radius: 4px;
+            background: var(--info-bg);
+            color: var(--info-ink);
+            border-left: 4px solid var(--focus);
+            box-shadow: 0 1px 3px rgba(15, 39, 71, 0.06);
+        }
+
+        .alert-success { background: var(--success-bg); color: var(--success); border-left-color: var(--success); }
+        .alert-error,
+        .alert-danger  { background: var(--danger-bg);  color: var(--danger);  border-left-color: var(--danger); }
+
+        /* ---------- Shared Card Utility for Child Templates ---------- */
+        .portal-card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-top: 4px solid var(--navy-800);
+            border-radius: 6px;
+            padding: clamp(1.75rem, 4vw, 2.5rem);
+            box-shadow: 0 1px 2px rgba(15, 39, 71, 0.06), 0 18px 40px -24px rgba(15, 39, 71, 0.35);
+        }
+
+        /* ---------- Footer ---------- */
+        .portal-footer {
+            background: var(--navy-900);
+            color: #93a3bf;
+            text-align: center;
+            padding: 1rem 1.5rem;
+            font-size: 0.8rem;
+            letter-spacing: 0.03em;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .portal-footer p { margin: 0; }
+
+        @media (max-width: 640px) {
+            .portal-header { justify-content: center; text-align: center; }
+            .portal-nav ul { flex-wrap: wrap; justify-content: center; }
+        }
     </style>
+
+    {% block extra_css %}{% endblock %}
 </head>
 <body>
 
-    <header>
-        <h1>Welcome to SysCon Login Portal</h1>
-        <nav>
+    <header class="portal-header">
+        <a href="{% if user.is_authenticated %}{% url 'sysportal:profile' %}{% else %}{% url 'sysportal:sysportal_login' %}{% endif %}" class="portal-brand">
+            <img src="{% static 'SysconLogo.png' %}" alt="SySCon Technologies Logo">
+            <span>SySCon Portal</span>
+        </a>
+
+        <nav class="portal-nav" aria-label="Portal navigation">
             <ul>
                 {% if user.is_authenticated %}
                     <li><a href="{% url 'sysportal:profile' %}">Profile</a></li>
-                    <li><a href="{% url 'sysportal:sysportal_logout' %}">Logout</a></li>
+                    <li><a href="{% url 'sysportal:password_change' %}">Password</a></li>
+                    <li>
+                        <form method="post" action="{% url 'sysportal:sysportal_logout' %}" style="margin:0;">
+                            {% csrf_token %}
+                            <button type="submit" class="nav-cta">Logout</button>
+                        </form>
+                    </li>
                 {% else %}
                     <li><a href="{% url 'sysportal:sysportal_login' %}">Login</a></li>
-                    <li><a href="{% url 'sysportal:register' %}">Register (LMS)</a></li>
+                    <li><a href="{% url 'sysportal:register' %}" class="nav-cta">Register (LMS)</a></li>
                 {% endif %}
             </ul>
         </nav>
     </header>
 
     <div class="portal-hero-wrapper">
-        <img src="{% static 'images/services/LEJ.jpeg' %}" alt="ICCBS Portal Backdrop" class="portal-hero-bg">
-        <main>
+        <img src="{% static 'SysconLogo.png' %}" alt="" class="portal-hero-bg" aria-hidden="true">
+
+        <main class="portal-main">
             {% if messages %}
-                <div class="messages">
+                <div class="messages" role="status">
                     {% for message in messages %}
                         <div class="alert alert-{{ message.tags }}">{{ message }}</div>
                     {% endfor %}
                 </div>
             {% endif %}
 
-            {% block content %}
-            {% endblock %}
+            {% block content %}{% endblock %}
         </main>
     </div>
 
-    <footer>
-        <p>&copy; 2026 SYSCON TECHNOLOGIES</p>
+    <footer class="portal-footer">
+        <p>&copy; 2026 SYSCON TECHNOLOGIES &mdash; All Rights Reserved</p>
     </footer>
 
+    {% block extra_js %}{% endblock %}
 </body>
 </html>
