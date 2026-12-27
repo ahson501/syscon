@@ -115,7 +115,7 @@ def manifest_view(request):
     return HttpResponse("{}", content_type='application/manifest+json', status=404)
 
 def offline_view(request):
-    return render(request, 'LMS/Appoffline.html')
+    return render(request, 'lms/Appoffline.html')
 
 
 def service_worker(request):
@@ -124,7 +124,7 @@ def service_worker(request):
     
     # Fallback to app static dir if collectstatic hasn't run yet
     if not os.path.exists(sw_path):
-        sw_path = os.path.join(settings.BASE_DIR, 'LMS', 'static', 'Appserviceworker.js')
+        sw_path = os.path.join(settings.BASE_DIR, 'lms', 'static', 'Appserviceworker.js')
 
     with open(sw_path, 'r') as f:
         content = f.read()
@@ -231,7 +231,7 @@ class UserProfileView(LoginRequiredMixin, View):
             'certificates': certificates,
         }
         context.update(flags)
-        return render(request, 'LMS/user_profile.html', context)
+        return render(request, 'lms/user_profile.html', context)
        
 # --- E. Clickable Enrolled Student Details (Instructor Dashboard) ---
 class InstructorStudentDetailView(LoginRequiredMixin, UserPassesTestMixin, View):
@@ -255,7 +255,7 @@ class InstructorStudentDetailView(LoginRequiredMixin, UserPassesTestMixin, View)
             quiz__module__course=course
         ).select_related('quiz', 'quiz__lesson').order_by('-created_at')
 
-        return render(request, 'LMS/instructor_student_detail.html', {
+        return render(request, 'lms/instructor_student_detail.html', {
             'course': course,
             'student': student,
             'profile': getattr(student, 'student_profile', None),
@@ -272,7 +272,7 @@ class CourseRecordingsView(LoginRequiredMixin, View):
         # Verify paid/active enrollment
         get_object_or_404(Enrollment, student=request.user, course=course, status__in=['PAID', 'ACTIVE'])
         recordings = LectureRecording.objects.filter(course=course).order_by('-recorded_at')
-        return render(request, 'LMS/lecture_recordings.html', {
+        return render(request, 'lms/lecture_recordings.html', {
             'course': course,
             'recordings': recordings,
         })
@@ -295,7 +295,7 @@ class StudentDashboardView(LoginRequiredMixin, UserPassesTestMixin,CourseRoleMix
                 self.request,
                 "Access restricted. You must be an approved student to view this page."
             )
-        return redirect('login')
+        return redirect('sysportal:sysportal_login')
     def get(self, request):
         user = request.user
 
@@ -341,7 +341,7 @@ class StudentDashboardView(LoginRequiredMixin, UserPassesTestMixin,CourseRoleMix
             'attended_session_ids': attended_session_ids,
         }
 
-        return render(request, 'LMS/student_dashboard.html', context)
+        return render(request, 'lms/student_dashboard.html', context)
 
 class UploadStudentDocumentsView(LoginRequiredMixin, View):
     """Allows enrolled students to submit CNIC/B-Form details and document files."""
@@ -390,7 +390,7 @@ class AdmissionsDashboardView(LoginRequiredMixin, UserPassesTestMixin, View):
             'total_students': students.count(),
             'all_courses': all_courses,
         }
-        return render(request, 'LMS/admissions_dashboard.html', context)
+        return render(request, 'lms/admissions_dashboard.html', context)
 
 class VerifyStudentDocumentView(LoginRequiredMixin, UserPassesTestMixin, View):
     """Handles Account Activation and CNIC Document Verification for Students and Instructors."""
@@ -571,7 +571,7 @@ class InstructorDashboardView(LoginRequiredMixin, UserPassesTestMixin, CourseRol
 
     def handle_no_permission(self):
         messages.error(self.request, "Your instructor account is pending review by the Department Head.")
-        return redirect('login')
+        return redirect('sysportal:sysportal_login')
 
     def get(self, request):
         user = request.user
@@ -629,7 +629,7 @@ class InstructorDashboardView(LoginRequiredMixin, UserPassesTestMixin, CourseRol
             'instructor_quizzes': instructor_quizzes,
             'quiz_attempts': quiz_attempts,
         }
-        return render(request, 'LMS/instructor_dashboard.html', context)
+        return render(request, 'lms/instructor_dashboard.html', context)
 
 class CreateCourseView(LoginRequiredMixin, UserPassesTestMixin, View):
     """Allows instructors to create course containers and proceed to curriculum editing."""
@@ -697,7 +697,7 @@ class CourseBuilderView(LoginRequiredMixin, UserPassesTestMixin, View):
         course = self._get_course(request, course_id)
         modules = course.modules.prefetch_related('lessons').all().order_by('order', 'id')
         
-        return render(request, 'LMS/course_builder.html', {
+        return render(request, 'lms/course_builder.html', {
             'course': course,
             'modules': modules
         })
@@ -1058,7 +1058,7 @@ class InstructorAtRiskDashboardView(LoginRequiredMixin, UserPassesTestMixin, Vie
             'critical_count': sum(1 for s in at_risk_students if s['risk_level'] == 'CRITICAL'),
             'warning_count': sum(1 for s in at_risk_students if s['risk_level'] == 'WARNING'),
         }
-        return render(request, 'LMS/at_risk_dashboard.html', context)
+        return render(request, 'lms/at_risk_dashboard.html', context)
 
 
 # --- C. Download Attendance CSV (Live Sessions + Self-Paced Course Progress) ---
@@ -1324,7 +1324,7 @@ class HodDashboardView(LoginRequiredMixin, UserPassesTestMixin, View):
             'total_claims_pending': len(pending_claims),
             'total_payout_pending': total_payout_pending,
         }
-        return render(request, 'LMS/hod_dashboard.html', context)
+        return render(request, 'lms/hod_dashboard.html', context)
     
 class CreateSectionView(LoginRequiredMixin, UserPassesTestMixin, View):
     """Allows HOD or staff to create course sections and assign instructors."""
@@ -1379,7 +1379,7 @@ class VisitingFacultyDashboardView(LoginRequiredMixin, UserPassesTestMixin, View
             'upcoming_sessions': upcoming_sessions,
             'past_claims': past_claims,
         }
-        return render(request, 'LMS/visiting_faculty_dashboard.html', context)
+        return render(request, 'lms/visiting_faculty_dashboard.html', context)
 
 class AccountantDashboardView(LoginRequiredMixin, UserPassesTestMixin, View):
     """Unified Financial Hub: Course Fees, Vouchers, Benefit Categories & Faculty Payroll."""
@@ -1472,7 +1472,7 @@ class AccountantDashboardView(LoginRequiredMixin, UserPassesTestMixin, View):
             'payrolls': payrolls,
             'total_payroll_disbursed': total_payroll_disbursed,
         }
-        return render(request, 'LMS/accountant_dashboard.html', context)
+        return render(request, 'lms/accountant_dashboard.html', context)
 
     def post(self, request):
         action = request.POST.get('action')
@@ -1579,7 +1579,7 @@ class DownloadChallanView(LoginRequiredMixin, View):
             'iban': 'PK36HABB0001234567890123',
             'issue_date': getattr(enrollment, 'created_at', timezone.now()),
         }
-        return render(request, 'LMS/fee_challan.html', context)
+        return render(request, 'lms/fee_challan.html', context)
 
 class EnrollCourseView(LoginRequiredMixin, View):
     """Handles course enrollment requests via slug, PK, or UUID."""
@@ -1634,7 +1634,7 @@ class EnrollCourseView(LoginRequiredMixin, View):
     
 class CourseListView(LoginRequiredMixin, ListView):
     model = Course
-    template_name = 'LMS/course_list.html'
+    template_name = 'lms/course_list.html'
     context_object_name = 'courses'
     paginate_by = 9
 
@@ -1654,7 +1654,7 @@ class CourseListView(LoginRequiredMixin, ListView):
             referer = request.META.get('HTTP_REFERER')
             if referer and '/courses/' not in referer:
                 return redirect(referer)
-            return redirect('login')
+            return redirect('sysportal:sysportal_login')
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -1664,7 +1664,7 @@ class CourseListView(LoginRequiredMixin, ListView):
 
 class CourseDetailView(LoginRequiredMixin, CourseRoleMixin, DetailView):
     model = Course
-    template_name = 'LMS/course_detail.html'
+    template_name = 'lms/course_detail.html'
     context_object_name = 'course'
     slug_url_kwarg = 'slug'
 
@@ -1713,7 +1713,7 @@ class CourseDetailView(LoginRequiredMixin, CourseRoleMixin, DetailView):
 class LessonDetailView(LoginRequiredMixin, DetailView):
     """Displays lesson details with strict payment verification, progress tracking, and published course reviews."""
     model = Lesson
-    template_name = 'LMS/lesson_detail.html'
+    template_name = 'lms/lesson_detail.html'
     context_object_name = 'lesson'
     pk_url_kwarg = 'pk'
 
@@ -1834,7 +1834,7 @@ class ToggleLessonCompleteView(LoginRequiredMixin, View):
 
 class CourseLectureRecordingsView(LoginRequiredMixin, View):
     """Displays watchable & downloadable lecture recordings/materials; allows assigned faculty to upload."""
-    template_name = 'LMS/course_recordings.html'
+    template_name = 'lms/course_recordings.html'
 
     def get_course_and_access(self, request, slug):
         course = get_object_or_404(Course, slug=slug)
@@ -1919,7 +1919,7 @@ class CreateDiscussionTopicView(LoginRequiredMixin, View):
         else:
             courses = Course.objects.all()
 
-        return render(request, 'LMS/create_discussion_topic.html', {'courses': courses})
+        return render(request, 'lms/create_discussion_topic.html', {'courses': courses})
 
     def post(self, request):
         course_id = request.POST.get('course_id')
@@ -1945,7 +1945,7 @@ class DiscussionTopicDetailView(LoginRequiredMixin, View):
 
     def get(self, request, pk):
         topic = get_object_or_404(DiscussionTopic, pk=pk)
-        return render(request, 'LMS/discussion_topic_detail.html', {'topic': topic})
+        return render(request, 'lms/discussion_topic_detail.html', {'topic': topic})
 
 
 class AddDiscussionCommentView(LoginRequiredMixin, View):
@@ -2444,7 +2444,7 @@ class DownloadActivityReportView(LoginRequiredMixin, View):
 
     
 class QuizTakeView(LoginRequiredMixin, View):
-    template_name = 'LMS/quiz_take.html'
+    template_name = 'lms/quiz_take.html'
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -2550,7 +2550,7 @@ class QuizTakeView(LoginRequiredMixin, View):
         return redirect('quiz_result_detail', pk=attempt.pk)
 class QuizResultDetailView(LoginRequiredMixin, DetailView):
     model = QuizAttempt
-    template_name = 'LMS/quiz_result.html'
+    template_name = 'lms/quiz_result.html'
     context_object_name = 'attempt'
     pk_url_kwarg = 'pk'
 
@@ -2826,7 +2826,7 @@ class InviteFacultyView(LoginRequiredMixin, UserPassesTestMixin, View):
         return self.request.user.groups.filter(name='LMS_HOD').exists() or self.request.user.is_staff
 
     def get(self, request):
-        return render(request, 'LMS/invite_faculty.html')
+        return render(request, 'lms/invite_faculty.html')
 
     def post(self, request):
         email = request.POST.get('email', '').strip().lower()
@@ -2835,7 +2835,7 @@ class InviteFacultyView(LoginRequiredMixin, UserPassesTestMixin, View):
 
         if not email:
             messages.error(request, "Please provide a valid email address.")
-            return render(request, 'LMS/invite_faculty.html')
+            return render(request, 'lms/invite_faculty.html')
 
         # 1. Save or update the record in your FacultyInvitation model
         invitation, created = FacultyInvitation.objects.update_or_create(
@@ -2904,15 +2904,15 @@ class AcceptFacultyInvitationView(View):
         invitation = self.get_invitation_from_token(token)
         if not invitation:
             messages.error(request, "This invitation link is invalid or has expired.")
-            return redirect('login')
+            return redirect('sysportal:sysportal_login')
 
-        return render(request, 'LMS/accept_invitation.html', {'invitation': invitation, 'token': token})
+        return render(request, 'lms/accept_invitation.html', {'invitation': invitation, 'token': token})
 
     def post(self, request, token):
         invitation = self.get_invitation_from_token(token)
         if not invitation:
             messages.error(request, "This invitation link is invalid or has expired.")
-            return redirect('login')
+            return redirect('sysportal:sysportal_login')
 
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '').strip()
@@ -2921,7 +2921,7 @@ class AcceptFacultyInvitationView(View):
 
         if not username or not password:
             messages.error(request, "Username and password are required.")
-            return render(request, 'LMS/accept_invitation.html', {'invitation': invitation, 'token': token})
+            return render(request, 'lms/accept_invitation.html', {'invitation': invitation, 'token': token})
 
         # Create user account
         user = User.objects.create_user(
@@ -2947,7 +2947,7 @@ class AcceptFacultyInvitationView(View):
         invitation.save()
 
         messages.success(request, "Account created successfully! You can now log in.")
-        return redirect('login')
+        return redirect('sysportal:sysportal_login')
 
 
 
@@ -3003,7 +3003,7 @@ class JoinLiveSessionView(LoginRequiredMixin, View):
         # 2. Check student enrollment
         enrollment = session.course.enrollments.filter(student=user).first()
         if not enrollment:
-            return render(request, 'LMS/access_denied.html', {'reason': 'You are not enrolled in this course.'})
+            return render(request, 'lms/access_denied.html', {'reason': 'You are not enrolled in this course.'})
 
         # 3. ENFORCE PAYMENT LOCK: Block students with pending fees
         is_paid_or_active = getattr(enrollment, 'status', None) in ['PAID', 'ACTIVE']
@@ -3062,7 +3062,7 @@ class LiveSessionRoomView(LoginRequiredMixin, View):
         # 1. Check enrollment
         enrollment = session.course.enrollments.filter(student=user).first()
         if not (enrollment or is_instructor):
-            return render(request, 'LMS/access_denied.html', {'reason': 'You are not enrolled in this course.'})
+            return render(request, 'lms/access_denied.html', {'reason': 'You are not enrolled in this course.'})
 
         # 2. ENFORCE PAYMENT LOCK (Direct URL Access Prevention)
         if not is_instructor:
@@ -3097,7 +3097,7 @@ class LiveSessionRoomView(LoginRequiredMixin, View):
             'course': course,
             'user_display_name': user.get_full_name() or user.username,
         }
-        return render(request, 'LMS/live_session_room.html', context)
+        return render(request, 'lms/live_session_room.html', context)
     
 class HODSectionAssignmentView(LoginRequiredMixin, UserPassesTestMixin, View):
     def test_func(self):
@@ -3107,7 +3107,7 @@ class HODSectionAssignmentView(LoginRequiredMixin, UserPassesTestMixin, View):
         sections = CourseSection.objects.select_related('course', 'instructor').all()
         form = AssignFacultySectionForm()
         pending_claims = VisitingFacultyClaim.objects.filter(status=VisitingFacultyClaim.Status.SUBMITTED).select_related('faculty')
-        return render(request, 'LMS/hod_section_management.html', {'sections': sections, 'form': form, 'pending_claims': pending_claims})
+        return render(request, 'lms/hod_section_management.html', {'sections': sections, 'form': form, 'pending_claims': pending_claims})
 
     def post(self, request):
         form = AssignFacultySectionForm(request.POST)
@@ -3118,7 +3118,7 @@ class HODSectionAssignmentView(LoginRequiredMixin, UserPassesTestMixin, View):
         
         sections = CourseSection.objects.select_related('course', 'instructor').all()
         pending_claims = VisitingFacultyClaim.objects.filter(status=VisitingFacultyClaim.Status.SUBMITTED)
-        return render(request, 'LMS/hod_section_management.html', {'sections': sections, 'form': form, 'pending_claims': pending_claims})
+        return render(request, 'lms/hod_section_management.html', {'sections': sections, 'form': form, 'pending_claims': pending_claims})
 
 
 class HODApproveClaimView(LoginRequiredMixin, UserPassesTestMixin, View):
@@ -3168,7 +3168,7 @@ class VisitingFacultyClaimEngineView(LoginRequiredMixin, UserPassesTestMixin, Vi
             'hourly_rate': self.HOURLY_RATE_PKR,
             'past_claims': past_claims,
         }
-        return render(request, 'LMS/faculty_claims.html', context)
+        return render(request, 'lms/faculty_claims.html', context)
 
     def post(self, request):
         user = request.user
@@ -3207,7 +3207,7 @@ class DiscussionBoardView(LoginRequiredMixin, View):
     """Lists discussion topics for enrolled students and instructors."""
     def get(self, request):
         topics = DiscussionTopic.objects.select_related('course', 'section', 'author').all()
-        return render(request, 'LMS/discussion_board.html', {'topics': topics})
+        return render(request, 'lms/discussion_board.html', {'topics': topics})
 
 
 class DiscussionTopicDetailView(LoginRequiredMixin, View):
@@ -3215,7 +3215,7 @@ class DiscussionTopicDetailView(LoginRequiredMixin, View):
     def get(self, request, pk):
         topic = get_object_or_404(DiscussionTopic.objects.select_related('course', 'author'), pk=pk)
         posts = topic.posts.select_related('author').order_by('created_at')
-        return render(request, 'LMS/discussion_topic_detail.html', {'topic': topic, 'posts': posts})
+        return render(request, 'lms/discussion_topic_detail.html', {'topic': topic, 'posts': posts})
 
     def post(self, request, pk):
         topic = get_object_or_404(DiscussionTopic, pk=pk)
@@ -3235,7 +3235,7 @@ class CreateDiscussionTopicView(LoginRequiredMixin, View):
     """Allows instructors and students to create new discussion topics."""
     def get(self, request):
         courses = Course.objects.all()
-        return render(request, 'LMS/create_discussion_topic.html', {'courses': courses})
+        return render(request, 'lms/create_discussion_topic.html', {'courses': courses})
 
     def post(self, request):
         course_id = request.POST.get('course_id')
@@ -3285,7 +3285,7 @@ class StudentPersonalizedPathView(LoginRequiredMixin, View):
             'course': course,
             'remedial_plan': remedial_plan,
         }
-        return render(request, 'LMS/personalized_learning_path.html', context)
+        return render(request, 'lms/personalized_learning_path.html', context)
 
 # ==========================================
 # 6. CERTIFICATE GENERATION
@@ -3372,7 +3372,7 @@ class DownloadCertificatePillowView(View):
         draw.text((cx, 2220), f"Certificate Code: {cert_code}", fill=MUTED_GRAY, anchor="mm", font=font_meta)
 
         # Dynamic Verification QR Code
-        verify_url = request.build_absolute_uri(f"/LMS/verify/certificate/{cert.id}/")
+        verify_url = request.build_absolute_uri(f"/lms/verify/certificate/{cert.id}/")
         qr = qrcode.QRCode(box_size=8, border=2)
         qr.add_data(verify_url)
         qr.make(fit=True)
@@ -3413,4 +3413,4 @@ class PublicCertificateVerifyView(View):
                 'error_message': 'Invalid or non-existent Certificate ID.'
             }
 
-        return render(request, 'LMS/public_certificate_verify.html', context)
+        return render(request, 'lms/public_certificate_verify.html', context)

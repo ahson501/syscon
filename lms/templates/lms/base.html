@@ -7,14 +7,14 @@
   <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- PWA Manifest -->
-  <link rel="manifest" href="/LMS/Appmanifest.json">
+  <link rel="manifest" href="/lms/Appmanifest.json">
   <meta name="theme-color" content="#0f766e">
 
   <!-- Service Worker Registration with Root Scope -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/LMS/Appserviceworker.js', { scope: '/' })
+        navigator.serviceWorker.register('/lms/Appserviceworker.js', { scope: '/' })
           .then(reg => console.log('✅ PWA Service Worker Active Scope:', reg.scope))
           .catch(err => console.error('❌ Service Worker Registration Failed:', err));
       });
@@ -110,14 +110,14 @@
           </a>
 
           <!-- Change Password Icon Button -->
-          <a href="{% url 'iccbs:password_change' %}"
+          <a href="{% url 'sysportal:password_change' %}"
              title="Change Password"
              class="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition text-xs font-semibold">
             🔒
           </a>
 
           <!-- POST Logout Button -->
-          <form method="POST" action="{% url 'logout' %}" class="inline">
+          <form method="POST" action="{% url 'sysportal:sysportal_logout' %}" class="inline">
             {% csrf_token %}
             <button type="submit"
                     class="px-3 py-1.5 rounded-lg text-xs font-bold text-red-600 hover:text-white hover:bg-red-600 border border-red-200 hover:border-red-600 transition cursor-pointer">
@@ -235,7 +235,7 @@
 
                 {% if "lms_accountant" in groups_str or user.is_staff %}
                   <li>
-                    <a href="/LMS/dashboard/accountant/"
+                    <a href="/lms/dashboard/accountant/"
                        class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {% if '/dashboard/accountant/' in request.path %}bg-indigo-600 text-white font-bold shadow-xs{% else %}text-slate-700 hover:bg-indigo-50 hover:text-indigo-700{% endif %}">
                       <span>🧾</span>
                       <span>Fee Vouchers</span>
@@ -262,7 +262,7 @@
             <span>Signed in as</span>
             <span class="font-bold text-teal-700 truncate max-w-[120px]">{{ user.username }}</span>
           </div>
-          <a href="{% url 'iccbs:password_change' %}"
+          <a href="{% url 'sysportal:password_change' %}"
              class="mt-2 block text-center text-xs font-semibold text-slate-600 hover:text-teal-700 bg-white border border-slate-200 rounded-lg py-1.5 transition">
             🔒 Security &amp; Password
           </a>

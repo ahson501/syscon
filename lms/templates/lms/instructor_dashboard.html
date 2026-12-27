@@ -1,4 +1,4 @@
-{% extends "LMS/base.html" %}
+{% extends "lms/base.html" %}
 
 {% block title %}Instructor Hub | TechExe LMS{% endblock %}
 
@@ -971,7 +971,7 @@ async function submitManualQuiz() {
     }
 
     try {
-        const response = await fetch(`/LMS/api/v1/lessons/${lessonId}/manual-quiz/`, {
+        const response = await fetch(`/lms/api/v1/lessons/${lessonId}/manual-quiz/`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -1030,7 +1030,7 @@ async function triggerQuizGen(event) {
     btn.innerHTML = `<span class="animate-spin inline-block">⏳</span> Generating (${questionCount})...`;
 
     try {
-        const response = await fetch(`/LMS/api/v1/ai/generate-quiz/${lessonId}/`, {
+        const response = await fetch(`/lms/api/v1/ai/generate-quiz/${lessonId}/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
