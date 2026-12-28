@@ -9,6 +9,10 @@ from .forms import LMSRegistrationForm
 
 # Ordered by priority: first matching group wins
 ROLE_REDIRECTS = [
+
+    # ---- Network Security / FortiGate Reports ----
+    ('netsec_viewer', 'fortireports:index'),
+
     # ---- QMS (Quality Management & Final Batch Release) ----
     ('qms_qp', 'qms:dashboard'),
     ('qms_qa_officer', 'qms:dashboard'),

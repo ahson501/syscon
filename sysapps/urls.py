@@ -12,6 +12,7 @@ urlpatterns = [
     path('mes/', include('mes.urls')),
     path('qms/', include('qms.urls')),
     path('sysportal/', include('sysportal.urls')),
+    path("forti/", include("fortireports.urls")),
 
 ]
 
