@@ -1,4 +1,4 @@
-import csv, io, json
+import csv, io, json, os
 from urllib.parse import urlencode
 from urllib.request import urlopen
 from .security import security_story
@@ -17,7 +17,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import (Image, KeepTogether, Paragraph, SimpleDocTemplate,
                                 Spacer, Table, TableStyle)
 
-LOKI = "http://192.168.2.69:3100/loki/api/v1/"
+LOKI_URL = os.environ.get("LOKI_URL", "http://loki:3100")
 J = '{job="fortigate"}'
 T = J + ' | logfmt | type="traffic"'
 RANGES = ("24h", "7d")
@@ -69,6 +69,43 @@ REPORTS = {  # key: (title, label, query, description)
         count("action", '| type="event" | action!=""', J + " | logfmt"),
         "System, login, and update event actions.",
     ),
+    # --- Additional Security, UTM & Infrastructure Reports ---
+    "web_filtering": (
+        "Web filtering", "hostname",
+        count("hostname", '| type="utm" | subtype="webfilter" | hostname!=""', J + " | logfmt"),
+        "Top accessed or blocked domains from Web Filter logs.",
+    ),
+    "antivirus_malware": (
+        "Antivirus / malware detections", "virus",
+        count("virus", '| type="utm" | subtype="virus" | virus!=""', J + " | logfmt"),
+        "Detected malware and virus signatures from Antivirus logs.",
+    ),
+    "ips_attacks": (
+        "IPS / intrusion prevention attacks", "attack",
+        count("attack", '| type="utm" | subtype="ips" | attack!=""', J + " | logfmt"),
+        "Triggered Intrusion Prevention System (IPS) attack signatures.",
+    ),
+    "botnet_outbound": (
+        "Botnet / high-risk outbound", "dstip",
+        count("dstip", '| type="utm" | subtype=~"ips|webfilter|dns" | crlevel=~"critical|high"', J + " | logfmt"),
+        "Destination IPs associated with critical or high-risk outbound UTM events.",
+    ),
+    "policy_hit_count": (
+        "Firewall policy hit count", "policyid",
+        count("policyid", '| policyid!=""'),
+        "Traffic log lines matched per firewall policy ID.",
+    ),
+    "ssl_ssh_events": (
+        "SSL / certificate & SSH events", "action",
+        count("action", '| type="utm" | subtype="ssl" | action!=""', J + " | logfmt"),
+        "SSL inspection, certificate, and SSH actions from UTM logs.",
+    ),
+    "dhcp_system_events": (
+        "DHCP / system events", "logdesc",
+        count("logdesc", '| type="event" | subtype=~"system|dhcp" | logdesc!=""', J + " | logfmt"),
+        "DHCP lease activity and core system events by description.",
+    ),
+    
     # --- Security, Auth & UTM Events ---
     "admin_login_fail": (
         "Failed admin logins", "srcip",
@@ -109,10 +146,10 @@ REPORTS = {  # key: (title, label, query, description)
 
 
 def loki(path, query, **params):
-    url = LOKI + path + "?" + urlencode({"query": query, **params})
+    LOKI = os.environ.get("LOKI_URL", "http://loki:3100").rstrip("/") + "/loki/api/v1/"
+    url = f"{LOKI}{path.lstrip('/')}?{urlencode({'query': query, **params})}"
     with urlopen(url, timeout=120) as r:
         return json.load(r)["data"]["result"]
-
 
 def fetch(key, rng):
     _, label, query, _ = REPORTS[key]

@@ -11,6 +11,13 @@ SECTIONS = [  # title, fields, filter
     ("Threat detections", ["srcip", "attack", "virus", "action"],
      'type="utm" | subtype=~"virus|ips|anomaly"'),
     ("VPN events", ["user", "remip", "action"], 'type="event" | subtype="vpn"'),
+    ("Web filtering", ["srcip", "hostname", "action"], 'type="utm" | subtype="webfilter" | hostname!=""'),
+    ("Antivirus / malware detections", ["srcip", "virus", "action"], 'type="utm" | subtype="virus" | virus!=""'),
+    ("IPS / intrusion prevention attacks", ["srcip", "attack", "action"], 'type="utm" | subtype="ips" | attack!=""'),
+    ("Botnet / high-risk outbound", ["srcip", "dstip", "crlevel"], 'type="utm" | subtype=~"ips|webfilter|dns" | crlevel=~"critical|high"'),
+    ("Firewall policy hit count", ["policyid", "srcip", "dstip", "action"], 'policyid!=""'),
+    ("SSL / certificate & SSH events", ["srcip", "dstip", "action"], 'type="utm" | subtype="ssl" | action!=""'),
+    ("DHCP / system events", ["logdesc", "action", "msg"], 'type="event" | subtype=~"system|dhcp" | logdesc!=""'),
 ]
 
 def security_story(loki, rng):
