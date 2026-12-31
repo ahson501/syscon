@@ -3,7 +3,6 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 from .security import security_story
 
-
 from django.shortcuts import render
 from django.urls import reverse
 
@@ -25,7 +24,7 @@ NAVY, BLUE, RED = "#14213d", "#2f6fdd", "#d64550"
 
 
 def count(label, extra="", base=T):
-    return f"topk(10, sum by ({label}) (count_over_time({base} {extra} [RANGE])))"
+    return f"topk(50, sum by ({label}) (count_over_time({base} {extra} [RANGE])))"
 
 
 def total(field, by="by (srcip) "):
@@ -105,7 +104,6 @@ REPORTS = {  # key: (title, label, query, description)
         count("logdesc", '| type="event" | subtype=~"system|dhcp" | logdesc!=""', J + " | logfmt"),
         "DHCP lease activity and core system events by description.",
     ),
-    
     # --- Security, Auth & UTM Events ---
     "admin_login_fail": (
         "Failed admin logins", "srcip",
@@ -151,6 +149,7 @@ def loki(path, query, **params):
     with urlopen(url, timeout=120) as r:
         return json.load(r)["data"]["result"]
 
+
 def fetch(key, rng):
     _, label, query, _ = REPORTS[key]
     result = loki("query", query.replace("RANGE", rng))
@@ -158,12 +157,13 @@ def fetch(key, rng):
     return sorted(rows, key=lambda row: -row[1])
 
 
-def picture(fig):
+def picture(fig, max_w=480, max_h=680):
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=160)
     w, h = fig.get_size_inches()
     buf.seek(0)
-    return Image(buf, width=510, height=510 * h / w)
+    scale = min(max_w / w, max_h / h)
+    return Image(buf, width=w * scale, height=h * scale)
 
 
 def new_axes(height):
@@ -266,7 +266,18 @@ def build_pdf(rng):
                                ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey)]))
     story.append(KeepTogether([Paragraph("SD-WAN and events", head), table]))
 
-    story += security_story(loki, rng)  
+    story += security_story(loki, rng)
+
+    def fit_images(flowables, max_w=480, max_h=680):
+        for item in flowables:
+            if isinstance(item, Image):
+                scale = min(max_w / item.drawWidth, max_h / item.drawHeight, 1.0)
+                item.drawWidth *= scale
+                item.drawHeight *= scale
+            elif isinstance(item, KeepTogether):
+                fit_images(item._content, max_w, max_h)
+
+    fit_images(story)
 
     def footer(canvas, doc):
         canvas.setFont("Helvetica", 8)
@@ -278,6 +289,8 @@ def build_pdf(rng):
     SimpleDocTemplate(buf, pagesize=A4, leftMargin=40, rightMargin=40, topMargin=36,
                       bottomMargin=40).build(story, onFirstPage=footer, onLaterPages=footer)
     return buf.getvalue()
+
+
 REPORT_META = {
     "top_bandwidth": ("📶", "Bandwidth", "Top sources consuming data (sent + received)"),
     "top_countries": ("🌍", "GeoIP", "Destination countries ranked by log volume"),
