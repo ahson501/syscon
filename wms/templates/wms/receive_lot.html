@@ -1,0 +1,248 @@
+{% extends "sysportal/pharma_base.html" %}
+{% block title %}Receive Material Lot | SySCon Suite{% endblock %}
+{% block nav_wms %}active{% endblock %}
+
+{% block content %}
+<style>
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1.5rem;
+    max-width: 820px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+  }
+  .scanner-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--syscon-navy, #0b2545);
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 1.1rem;
+    flex-wrap: wrap;
+  }
+  .scanner-label {
+    color: var(--syscon-lime, #8bc34a);
+    font-weight: 700;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+  .scanner-input {
+    flex: 1;
+    min-width: 220px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: none;
+    font-size: 0.86rem;
+    font-family: inherit;
+    outline: none;
+  }
+  .scanner-input:focus {
+    box-shadow: 0 0 0 3px rgba(139, 195, 74, 0.45);
+  }
+  .scanner-btn {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    background: var(--syscon-lime, #8bc34a);
+    color: var(--syscon-navy, #0b2545);
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .scanner-btn:hover {
+    opacity: 0.92;
+  }
+  .scan-feedback {
+    display: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #166534;
+    background: #ecfccb;
+    border: 1px solid #bef264;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.15rem;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .form-group label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--syscon-navy);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .wms-input {
+    width: 100%;
+    padding: 0.62rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    color: var(--ink);
+    background: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .wms-input:focus {
+    outline: none;
+    border-color: var(--syscon-blue);
+    box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.15);
+  }
+  .field-error {
+    color: var(--bad-ink);
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+  .form-errors-box {
+    background: var(--bad-bg);
+    color: var(--bad-ink);
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.85rem;
+  }
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+  .btn-cancel {
+    padding: 0.6rem 1.1rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #ffffff;
+    color: var(--ink-soft);
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .btn-submit {
+    padding: 0.6rem 1.25rem;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--syscon-navy), var(--syscon-blue));
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(11, 37, 69, 0.18);
+  }
+  .btn-submit:hover {
+    opacity: 0.94;
+  }
+  .form-note {
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.25rem;
+  }
+</style>
+
+<div class="page-head">
+  <div>
+    <h1>Receive Raw Material Lot</h1>
+    <p>Scan or enter incoming material details. Lots are automatically placed in Quarantine (Pending QC).</p>
+  </div>
+  <a href="{% url 'wms:dashboard' %}" class="btn-cancel">&larr; Back to Dashboard</a>
+</div>
+
+<div class="form-card">
+  <!-- Quick Barcode / QR Scanner Bar -->
+  <div class="scanner-bar">
+    <span class="scanner-label">&#9635; Scan Barcode / QR:</span>
+    <input
+      type="text"
+      id="scannerInput"
+      class="scanner-input"
+      placeholder="Point Wi-Fi scanner here &amp; pull trigger (e.g. LOT-2027-001|SUP-8842|500)"
+      autofocus
+      autocomplete="off"
+    />
+    <button type="button" class="scanner-btn" onclick="applyScan()">Apply Scan</button>
+  </div>
+  <div id="scanFeedback" class="scan-feedback"></div>
+
+  <div class="form-note">
+    <strong>21 CFR Part 11 Traceability:</strong> Submitting this form automatically sets the lot status to
+    <strong>Quarantine (Pending QC)</strong>, assigns <code>qty_available = qty_received</code>, and logs an
+    immutable <strong>Goods Receipt (IN)</strong> transaction.
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="form-errors-box">
+      {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+    </div>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="form-grid">
+      {% for field in form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">
+            {{ field.label }}{% if field.field.required %} *{% endif %}
+          </label>
+          {{ field }}
+          {% if field.errors %}
+            <span class="field-error">{{ field.errors|striptags }}</span>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="form-actions">
+      <a href="{% url 'wms:dashboard' %}" class="btn-cancel">Cancel</a>
+      <button type="submit" class="btn-submit">Save &amp; Receive into Quarantine</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  const scannerInput = document.getElementById("scannerInput");
+  const scanFeedback = document.getElementById("scanFeedback");
+
+  // Most Wi-Fi handheld scanners send "Enter" after scanning
+  scannerInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault(); // Prevent submitting the Django form early
+      applyScan();
+    }
+  });
+
+  function applyScan() {
+    const raw = scannerInput.value.trim();
+    if (!raw) return;
+
+    // Supports plain lot # (e.g. LOT-2027-001) OR pipe-separated QR (LOT|SUPPLIER_LOT|QTY)
+    const parts = raw.split("|").map(p => p.trim());
+    const lotField = document.getElementById("id_lot_number");
+    const supplierField = document.getElementById("id_supplier_lot");
+    const qtyField = document.getElementById("id_qty_received");
+
+    if (lotField && parts[0]) lotField.value = parts[0];
+    if (supplierField && parts[1]) supplierField.value = parts[1];
+    if (qtyField && parts[2]) qtyField.value = parts[2];
+
+    scanFeedback.style.display = "block";
+    scanFeedback.textContent = "Scanned: " + raw + " — fields auto-filled. Verify details and click Save & Receive into Quarantine.";
+    scannerInput.value = "";
+  }
+</script>
+{% endblock %}

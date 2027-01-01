@@ -1,0 +1,233 @@
+{% extends "sysportal/pharma_base.html" %}
+{% block title %}Scan &amp; Dispatch | SySCon Suite{% endblock %}
+{% block nav_wms %}active{% endblock %}
+
+{% block content %}
+<style>
+  .dispatch-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+  }
+  .scanner-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--syscon-navy, #0b2545);
+    padding: 14px 16px;
+    border-radius: 10px;
+    flex-wrap: wrap;
+  }
+  .scanner-label {
+    color: var(--syscon-lime, #8bc34a);
+    font-weight: 700;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+  .scanner-input {
+    flex: 1;
+    min-width: 240px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    border: none;
+    font-size: 0.9rem;
+    font-family: inherit;
+    outline: none;
+  }
+  .scanner-btn {
+    padding: 9px 16px;
+    border: none;
+    border-radius: 6px;
+    background: var(--syscon-lime, #8bc34a);
+    color: var(--syscon-navy, #0b2545);
+    font-weight: 700;
+    font-size: 0.84rem;
+    cursor: pointer;
+  }
+  .alert-ok {
+    background: #ecfccb; color: #3f6212; border: 1px solid #bef264;
+    padding: 12px 16px; border-radius: 8px; margin-bottom: 1.25rem; font-size: 0.86rem; font-weight: 600;
+  }
+  .alert-bad {
+    background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;
+    padding: 12px 16px; border-radius: 8px; margin-top: 1rem; font-size: 0.86rem; font-weight: 600;
+  }
+  .lot-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-top: 1.25rem;
+    padding: 1rem;
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .lot-meta-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--ink-soft); }
+  .lot-meta-val { font-size: 0.95rem; font-weight: 700; color: var(--syscon-navy); margin-top: 3px; }
+  .dispatch-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-top: 1.25rem;
+    align-items: end;
+  }
+  .wms-input {
+    width: 100%;
+    padding: 0.62rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-family: inherit;
+  }
+  .btn-dispatch {
+    padding: 0.65rem 1.25rem;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--syscon-navy), var(--syscon-blue));
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+</style>
+
+<div class="page-head">
+  <div>
+    <h1>Scan &amp; Dispatch</h1>
+    <p>Step 7: Scan an approved lot barcode or QR code. Quarantine, rejected, and expired lots are strictly blocked.</p>
+  </div>
+  <a href="{% url 'wms:dashboard' %}" class="btn-admin" style="background:#fff; color:var(--syscon-navy); border:1px solid var(--line); box-shadow:none;">&larr; Dashboard</a>
+</div>
+
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert-ok">{{ message }}</div>
+  {% endfor %}
+{% endif %}
+
+<div class="dispatch-card">
+  <!-- Scan Lookup Form -->
+  <form method="get" action="{% url 'wms:dispatch_scan' %}">
+    <div class="scanner-bar">
+      <span class="scanner-label">&#9635; Scan Lot Barcode / QR:</span>
+      <input
+        type="text"
+        name="scan"
+        value="{{ scan_code }}"
+        class="scanner-input"
+        placeholder="Point Wi-Fi scanner here &amp; pull trigger (Lot # or QR UUID)"
+        autofocus
+        autocomplete="off"
+      />
+      <button type="submit" class="scanner-btn">Verify Lot</button>
+    </div>
+  </form>
+
+  {% if error %}
+    <div class="alert-bad">&#9888; {{ error }}</div>
+  {% endif %}
+
+  {% if lot %}
+    <div class="lot-summary">
+      <div>
+        <div class="lot-meta-label">Lot Number</div>
+        <div class="lot-meta-val">{{ lot.lot_number }}</div>
+      </div>
+      <div>
+        <div class="lot-meta-label">Material</div>
+        <div class="lot-meta-val">{{ lot.material.name }}</div>
+      </div>
+      <div>
+        <div class="lot-meta-label">Available Qty</div>
+        <div class="lot-meta-val">{{ lot.qty_available }} {{ lot.material.uom }}</div>
+      </div>
+      <div>
+        <div class="lot-meta-label">Expiry Date</div>
+        <div class="lot-meta-val">{{ lot.expiry_date|default:"—" }}</div>
+      </div>
+      <div>
+        <div class="lot-meta-label">QC Status</div>
+        <div class="lot-meta-val">
+          {% if lot.status == "APPROVED" %}
+            <span class="badge ok">Approved</span>
+          {% elif lot.status == "QUARANTINE" %}
+            <span class="badge warn">Quarantine (Pending QC)</span>
+          {% elif lot.status == "REJECTED" %}
+            <span class="badge bad">Rejected</span>
+          {% else %}
+            <span class="badge info">{{ lot.get_status_display }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if lot.is_usable_for_production %}
+      <form method="post" action="{% url 'wms:dispatch_scan' %}">
+        {% csrf_token %}
+        <input type="hidden" name="scan" value="{{ lot.lot_number }}">
+        <div class="dispatch-form-grid">
+          <div>
+            <label class="lot-meta-label" for="id_qty">Qty to Dispatch ({{ lot.material.uom }}) *</label>
+            <input type="number" id="id_qty" name="qty" step="0.001" min="0.001" max="{{ lot.qty_available }}" value="{{ lot.qty_available }}" class="wms-input" required>
+          </div>
+          <div>
+            <label class="lot-meta-label" for="id_ref">Dispatch / Reference #</label>
+            <input type="text" id="id_ref" name="reference" placeholder="e.g. DISP-2027-001" class="wms-input">
+          </div>
+          <div>
+            <label class="lot-meta-label" for="id_reason">Notes / Reason</label>
+            <input type="text" id="id_reason" name="reason" placeholder="Customer or production order" class="wms-input">
+          </div>
+          <div>
+            <button type="submit" class="btn-dispatch" style="width:100%;">Confirm Dispatch &rarr;</button>
+          </div>
+        </div>
+      </form>
+    {% else %}
+      <div class="alert-bad">
+        &#128683; <strong>DISPATCH BLOCKED:</strong> This lot cannot be dispatched because its status is
+        <strong>{{ lot.get_status_display }}</strong>{% if lot.expiry_date and lot.expiry_date <= today %} or it is expired{% endif %}.
+      </div>
+    {% endif %}
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2>Recent Dispatch Transactions</h2>
+  </div>
+  {% if recent_dispatches %}
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Lot #</th>
+          <th>Material</th>
+          <th>Qty Dispatched</th>
+          <th>Reference</th>
+          <th>Operator</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tx in recent_dispatches %}
+        <tr>
+          <td>{{ tx.timestamp|date:"d M Y, H:i" }}</td>
+          <td><strong>{{ tx.lot.lot_number }}</strong></td>
+          <td>{{ tx.lot.material.name }}</td>
+          <td>{{ tx.qty }} {{ tx.lot.material.uom }}</td>
+          <td>{{ tx.reference|default:"—" }}</td>
+          <td>{{ tx.performed_by.username }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty">No dispatch transactions recorded yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

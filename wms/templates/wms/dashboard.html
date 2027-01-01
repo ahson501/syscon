@@ -1,79 +1,1048 @@
-{% extends "sysportal/pharma_base.html" %}
-{% block title %}WMS Dashboard | SySCon Suite{% endblock %}
-{% block nav_wms %}active{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Syscon WMS — Warehouse Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            syscon: {
+              navy: '#0b2a66',
+              blue: '#1687d9',
+              lime: '#6ebc3b',
+              bg: '#f4f7fb',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background-color: #f4f7fb; font-family: 'Inter', sans-serif; }
+    .scan-line {
+      position: absolute; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, transparent, #6ebc3b, #1687d9, transparent);
+      animation: scanMove 2s ease-in-out infinite;
+    }
+    @keyframes scanMove {
+      0%, 100% { top: 8%; }
+      50% { top: 88%; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake-alert { animation: shake 0.45s ease-in-out; }
+    .pulse-dot { animation: pulseDot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #eef2f7; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @media print {
+      body * { visibility: hidden; }
+      #printLabelArea, #printLabelArea * { visibility: visible; }
+      #printLabelArea { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: white; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-{% block content %}
-<div class="page-head">
-    <div>
-        <h1>WMS &mdash; Warehouse &amp; Quarantine</h1>
-        <p>Step 2 &amp; 10: Raw material lots, quarantine status, approved stock, and dispatch.</p>
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Toggle Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <a href="#" onclick="navigate('dashboard'); return false;" class="flex items-center gap-3 group">
+          <svg width="176" height="46" viewBox="0 0 220 58" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Syscon Technologies Logo">
+            <text x="0" y="25" fill="#0b2a66" font-family="Inter, sans-serif" font-weight="800" font-size="30" letter-spacing="-1">syscon</text>
+            <text x="2" y="42" fill="#0b2a66" font-family="Inter, sans-serif" font-weight="500" font-size="14.5" letter-spacing="0.4">Technologies</text>
+            <rect x="0" y="46" width="126" height="2.8" rx="1.4" fill="#6ebc3b"/>
+            <text x="0" y="56.5" fill="#334155" font-family="Inter, sans-serif" font-weight="500" font-style="italic" font-size="7.2">Innovative Solutions. Lasting Impact.</text>
+          </svg>
+        </a>
+        <div class="hidden sm:block h-8 w-px bg-slate-200 mx-1"></div>
+        <div class="hidden sm:flex flex-col">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#0b2a66]">Warehouse Management</span>
+          <span class="text-[11px] text-slate-500">Track &amp; Trace Suite v3.2</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+          <span class="relative flex h-2 w-2">
+            <span class="pulse-dot absolute inline-flex h-full w-full rounded-full bg-[#6ebc3b]"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-[#6ebc3b]"></span>
+          </span>
+          <svg class="w-4 h-4 text-[#1687d9]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/>
+          </svg>
+          <span>Enterprise WiFi Connected</span>
+          <span id="wifiLatency" class="text-[11px] bg-white px-1.5 py-0.5 rounded-full border border-emerald-200 font-mono">42ms</span>
+        </div>
+        <button onclick="openScannerModal('receive')" class="flex items-center gap-2 bg-[#0b2a66] hover:bg-[#1687d9] text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-xl shadow-sm transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2M4 17v2a1 1 0 001 1h2m10-16h2a1 1 0 011 1v2m-3 14h2a1 1 0 001-1v-2M7 12h10"/>
+          </svg>
+          <span class="hidden sm:inline">Wi-Fi Scanner</span>
+        </button>
+                    <form method="post" action="{% url 'sysportal:sysportal_logout' %}" class="inline-block">
+            {% csrf_token %}
+            <button type="submit" class="flex items-center gap-1.5 bg-slate-100 hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-slate-700 border border-slate-200 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition-colors" title="Sign out ({{ request.user.username }})">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                </svg>
+                <span class="hidden sm:inline">Logout</span>
+            </button>
+            </form>
+      </div>
     </div>
-    <a href="/admin/wms/materiallot/add/" class="btn-admin">+ Receive Material Lot</a>
-</div>
+  </header>
 
-<div class="kpi-grid">
-    <div class="kpi gold"><div class="kpi-label">In Quarantine (Pending QC)</div><div class="kpi-val">{{ quarantine_lots|length }}</div></div>
-    <div class="kpi"><div class="kpi-label">Approved Lots</div><div class="kpi-val">{{ approved_lots|length }}</div></div>
-    <div class="kpi"><div class="kpi-label">Rejected Lots</div><div class="kpi-val">{{ rejected_lots|length }}</div></div>
-</div>
+  <!-- Main Shell -->
+  <div class="flex-1 flex max-w-[1600px] w-full mx-auto relative">
 
-<div class="card">
-    <div class="card-head">
-        <h2>Quarantine Lots (Awaiting LIMS Release)</h2>
-        <a href="/admin/wms/materiallot/" style="font-size:.82rem;color:#0f2747;font-weight:600;text-decoration:none;">View all &rarr;</a>
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out flex flex-col pt-16 lg:pt-0">
+      <div class="p-4 flex-1 overflow-y-auto">
+        <p class="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Operations</p>
+        <nav class="space-y-1" id="navMenu">
+          <button data-view="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all">
+            <span class="flex items-center gap-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+              Dashboard
+            </span>
+          </button>
+          <button data-view="receiving" onclick="navigate('receiving')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all">
+            <span class="flex items-center gap-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+              Raw Material Receiving
+            </span>
+          </button>
+          <button data-view="quarantine" onclick="navigate('quarantine')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all">
+            <span class="flex items-center gap-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Quarantine
+            </span>
+            <span id="badgeQuarantine" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">0</span>
+          </button>
+          <button data-view="qc" onclick="navigate('qc')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all">
+            <span class="flex items-center gap-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+              LIMS / QC Approval
+            </span>
+          </button>
+          <button data-view="rejected" onclick="navigate('rejected')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all">
+            <span class="flex items-center gap-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+              Rejected Lots
+            </span>
+            <span id="badgeRejected" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">0</span>
+          </button>
+          <button data-view="dispatch" onclick="navigate('dispatch')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all">
+            <span class="flex items-center gap-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1"/></svg>
+              Dispatch
+            </span>
+            <span id="badgeApproved" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0</span>
+          </button>
+        </nav>
+
+        <div class="mt-6 p-3.5 rounded-2xl bg-gradient-to-br from-[#0b2a66] to-[#1687d9] text-white">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#6ebc3b]"></span>
+            <span class="text-xs font-bold uppercase tracking-wider">Smart Integration</span>
+          </div>
+          <p class="text-[11px] text-blue-100 leading-relaxed">
+            Real-time handheld barcode/QR sync with Enterprise Wi-Fi &amp; LIMS QC verification.
+                    <div class="mt-3 pt-3 border-t border-white/20 flex items-center justify-between text-[11px]">
+            <span class="text-blue-100">User: <strong class="text-white">{{ request.user.username }}</strong></span>
+            </div>
+          </p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Backdrop for mobile sidebar -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
+      <div id="appView" class="space-y-6"></div>
+
+      <footer class="mt-10 pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-[#6ebc3b]"></span>
+          <span class="font-semibold text-[#0b2a66]">Syscon Technologies (Pvt.) Ltd.</span>
+          <span>— Your Partner in Digital Transformation</span>
+        </div>
+        <span>Syscon WMS • Real-Time Inventory Tracking &amp; LIMS Sync</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Wi-Fi Handheld Scanner Modal -->
+  <div id="scannerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="bg-[#0b2a66] text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-5 h-5 text-[#6ebc3b]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/>
+          </svg>
+          <div>
+            <h3 class="font-bold text-sm">Syscon Wi-Fi Handheld Scanner</h3>
+            <p class="text-[11px] text-blue-200" id="scannerModeLabel">Mode: Raw Material Receiving</p>
+          </div>
+        </div>
+        <button onclick="closeScannerModal()" class="text-blue-200 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="flex bg-slate-100 p-1 rounded-xl">
+          <button id="toggleBarcodeBtn" onclick="setScanType('barcode')" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-[#0b2a66] shadow-sm transition-all">1D Barcode</button>
+          <button id="toggleQRBtn" onclick="setScanType('qr')" class="flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-600 transition-all">2D QR Code</button>
+        </div>
+
+        <div class="relative bg-slate-900 rounded-xl h-36 flex items-center justify-center overflow-hidden border-2 border-slate-700">
+          <div class="scan-line"></div>
+          <div id="scannerVisual" class="flex flex-col items-center justify-center text-white/80 gap-2"></div>
+          <span class="absolute bottom-2 right-2 text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/40">Wi-Fi Ready</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Barcode / QR / Lot ID</label>
+          <div class="flex gap-2">
+            <input id="scannerInput" type="text" placeholder="e.g. LOT-2027-001 or QR UUID" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1687d9]" />
+            <button onclick="processModalScan()" class="px-4 py-2 bg-[#6ebc3b] hover:bg-green-600 text-white text-sm font-bold rounded-xl transition-colors">Scan</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+          <button onclick="triggerSampleScan()" class="text-xs font-semibold text-[#1687d9] hover:underline flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            One-Click Sample Scan
+          </button>
+          <span class="text-[11px] text-slate-400">Live RF gun HID mode</span>
+        </div>
+      </div>
     </div>
-    {% if quarantine_lots %}
-    <table>
-        <thead>
-            <tr>
-                <th>Lot #</th>
-                <th>Material</th>
-                <th>Qty Available</th>
-                <th>Bin</th>
-                <th>Expiry</th>
-                <th>LIMS Sample</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for lot in quarantine_lots %}
-            <tr>
-                <td><strong>{{ lot.lot_number }}</strong></td>
-                <td>{{ lot.material.name }}</td>
-                <td>{{ lot.qty_available }} {{ lot.material.uom }}</td>
-                <td>{{ lot.bin_location }}</td>
-                <td>{{ lot.expiry_date|default:"—" }}</td>
-                <td><span class="badge warn">{{ lot.lims_sample_ref|default:"Pending Intake" }}</span></td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-        <div class="empty">No lots currently in quarantine.</div>
-    {% endif %}
-</div>
+  </div>
 
-<div class="card">
-    <div class="card-head"><h2>Approved Raw Material Lots</h2></div>
-    {% if approved_lots %}
-    <table>
-        <thead>
-            <tr><th>Lot #</th><th>Material</th><th>Qty Available</th><th>Bin</th><th>Expiry</th><th>Status</th></tr>
-        </thead>
-        <tbody>
-            {% for lot in approved_lots %}
-            <tr>
-                <td><strong>{{ lot.lot_number }}</strong></td>
-                <td>{{ lot.material.name }}</td>
-                <td>{{ lot.qty_available }} {{ lot.material.uom }}</td>
-                <td>{{ lot.bin_location }}</td>
-                <td>{{ lot.expiry_date|default:"—" }}</td>
-                <td><span class="badge ok">Approved</span></td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-        <div class="empty">No approved material lots available yet.</div>
-    {% endif %}
-</div>
-{% endblock %}
+  <!-- Label Preview / Print Modal -->
+  <div id="labelModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-sm text-[#0b2a66]">Warehouse Lot Label Preview</h3>
+        <button onclick="closeLabelModal()" class="text-slate-400 hover:text-slate-700 p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="printLabelArea" class="p-6 flex flex-col items-center">
+        <div class="w-full border-2 border-dashed border-slate-300 rounded-xl p-4 bg-white text-center space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <span class="font-extrabold text-sm text-[#0b2a66]">syscon WMS</span>
+            <span id="lblStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full"></span>
+          </div>
+          <div class="text-left">
+            <p class="text-[10px] uppercase text-slate-400 font-semibold">Lot Number</p>
+            <p id="lblLotId" class="text-base font-extrabold font-mono text-slate-900"></p>
+            <p id="lblMaterial" class="text-xs font-semibold text-slate-700 mt-0.5"></p>
+            <p id="lblMeta" class="text-[11px] text-slate-500"></p>
+          </div>
+          <div class="pt-2 flex flex-col items-center justify-center bg-slate-50 rounded-lg py-2.5 px-2">
+            <div id="lblBarcodeSvg"></div>
+            <span id="lblBarcodeText" class="text-[10px] font-mono tracking-wider text-slate-700 mt-1 break-all"></span>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closeLabelModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-300 rounded-xl hover:bg-slate-100">Close</button>
+        <button onclick="window.print()" class="px-4 py-2 text-xs font-bold text-white bg-[#0b2a66] hover:bg-[#1687d9] rounded-xl flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Print Label
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script (Wired to Django Backend) -->
+  <script>
+    // Live data injected from Django views.py
+    let lots = {{ lots_json|safe }};
+    let activityLog = {{ logs_json|safe }};
+    const erpMaterials = {{ materials_json|safe }};
+    const CSRF_TOKEN = "{{ csrf_token }}";
+
+    let currentView = 'dashboard';
+    let activeStep = 1;
+    let scannerMode = 'receive';
+    let scanType = 'barcode';
+    let selectedQcLotId = null;
+    let dispatchAlert = null;
+
+    function nowDateTimeStr() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10) + ' ' + d.toTimeString().slice(0, 5);
+    }
+
+    function showToast(title, message, tone = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-[#0b2a66] text-white border-[#1687d9]',
+        success: 'bg-emerald-600 text-white border-emerald-400',
+        warning: 'bg-amber-500 text-white border-amber-300',
+        error: 'bg-red-600 text-white border-red-400'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border-l-4 rounded-xl shadow-lg px-4 py-3 text-sm transition-all transform translate-x-0 ${colors[tone] || colors.info}`;
+      el.innerHTML = `<div class="font-bold text-xs uppercase tracking-wide opacity-90">${title}</div><div class="text-xs mt-0.5">${message}</div>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3800);
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'Pending QC': 'bg-amber-100 text-amber-800 border-amber-200',
+        'Approved': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        'Rejected': 'bg-red-100 text-red-800 border-red-200',
+        'Dispatched': 'bg-blue-100 text-blue-800 border-blue-200'
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${map[status] || 'bg-slate-100 text-slate-700'}">${status}</span>`;
+    }
+
+    function makeBarcodeSVG(code, height = 38) {
+      let bars = '';
+      let x = 0;
+      const seed = (code || 'SYS').split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+      for (let i = 0; i < 34; i++) {
+        const w = ((seed + i * 7) % 3) + 1.5;
+        if (i % 2 === 0 || (seed + i) % 5 === 0) {
+          bars += `<rect x="${x}" y="0" width="${w}" height="${height}" fill="#0b2a66"/>`;
+        }
+        x += w + 1.5;
+      }
+      return `<svg width="100%" height="${height}" viewBox="0 0 ${Math.max(x, 120)} ${height}" class="max-w-[200px]" xmlns="http://www.w3.org/2000/svg">${bars}</svg>`;
+    }
+
+    function makeQRSvg() {
+      return `<svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-[#6ebc3b]">
+        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/>
+        <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2v1h-2zM20 14h1v2h-1z" fill="currentColor" stroke="none"/>
+      </svg>`;
+    }
+
+    function updateBadges() {
+      document.getElementById('badgeQuarantine').textContent = lots.filter(l => l.status === 'Pending QC').length;
+      document.getElementById('badgeRejected').textContent = lots.filter(l => l.status === 'Rejected').length;
+      document.getElementById('badgeApproved').textContent = lots.filter(l => l.status === 'Approved').length;
+    }
+
+    function toggleMobileSidebar(show) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (show) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      const isHidden = document.getElementById('sidebar').classList.contains('-translate-x-full');
+      toggleMobileSidebar(isHidden);
+    });
+
+    function navigate(view) {
+      currentView = view;
+      toggleMobileSidebar(false);
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.view === view) {
+          btn.className = 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-bold bg-[#0b2a66] text-white shadow-sm transition-all';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-[#0b2a66] transition-all';
+        }
+      });
+      render();
+    }
+
+    setInterval(() => {
+      const el = document.getElementById('wifiLatency');
+      if (el) el.textContent = (28 + Math.floor(Math.random() * 26)) + 'ms';
+    }, 3500);
+
+    function workflowTrackerHTML() {
+      const steps = [
+        { n: 1, title: 'Receive', desc: 'Operator receives material' },
+        { n: 2, title: 'Scan', desc: 'Wi-Fi Barcode / QR' },
+        { n: 3, title: 'WMS Sync', desc: 'Real-time RF API' },
+        { n: 4, title: 'Pending QC', desc: 'Quarantine logged' },
+        { n: 5, title: 'LIMS / QC', desc: 'Lab inspection' },
+        { n: 6, title: 'Status', desc: 'Approved / Rejected' },
+        { n: 7, title: 'Dispatch', desc: 'Verified scan out' }
+      ];
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-bold text-[#0b2a66]">Syscon WMS 7-Step Operational Workflow</h2>
+              <p class="text-xs text-slate-500">Click any step to jump directly to its operational stage</p>
+            </div>
+            <span class="hidden sm:inline-flex text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-[#1687d9] border border-blue-200">End-to-End Traceability</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+            ${steps.map(s => {
+              const isActive = s.n === activeStep;
+              const isDone = s.n < activeStep;
+              const target = s.n <= 2 ? 'receiving' : (s.n <= 4 ? 'quarantine' : (s.n <= 6 ? 'qc' : 'dispatch'));
+              return `
+                <button onclick="activeStep=${s.n}; navigate('${target}')" class="text-left p-3 rounded-xl border transition-all ${
+                  isActive ? 'bg-[#0b2a66] text-white border-[#0b2a66] shadow-md' :
+                  isDone ? 'bg-emerald-50/70 text-slate-800 border-emerald-200 hover:border-[#6ebc3b]' :
+                  'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#1687d9]'
+                }">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center ${
+                      isActive ? 'bg-[#6ebc3b] text-white' :
+                      isDone ? 'bg-[#6ebc3b] text-white' :
+                      'bg-slate-200 text-slate-700'
+                    }">${isDone ? '✓' : s.n}</span>
+                    ${isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-[#6ebc3b] pulse-dot"></span>' : ''}
+                  </div>
+                  <div class="text-xs font-bold leading-tight">${s.title}</div>
+                  <div class="text-[10px] mt-0.5 ${isActive ? 'text-blue-200' : 'text-slate-500'}">${s.desc}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function kpiCard(label, value, sub, borderClass, valClass) {
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 border-l-4 ${borderClass} shadow-sm p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${label}</p>
+          <p class="text-2xl sm:text-3xl font-extrabold mt-1 ${valClass}">${value}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">${sub}</p>
+        </div>
+      `;
+    }
+
+    function renderDashboard() {
+      const total = lots.length;
+      const pending = lots.filter(l => l.status === 'Pending QC').length;
+      const approved = lots.filter(l => l.status === 'Approved').length;
+      const rejected = lots.filter(l => l.status === 'Rejected').length;
+      const dispatched = lots.filter(l => l.status === 'Dispatched').length;
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-[#0b2a66]">Warehouse Overview</h1>
+            <p class="text-xs sm:text-sm text-slate-500">Live material lot status synced across Receiving, Quarantine, LIMS/QC &amp; Dispatch.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="navigate('receiving')" class="px-3.5 py-2 text-xs font-bold rounded-xl bg-[#6ebc3b] hover:bg-green-600 text-white shadow-sm">+ Receive Material</button>
+            <button onclick="navigate('dispatch')" class="px-3.5 py-2 text-xs font-bold rounded-xl bg-[#1687d9] hover:bg-blue-600 text-white shadow-sm">Dispatch Verification</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+          ${kpiCard('Total Lots', total, 'All tracked records', 'border-l-[#0b2a66]', 'text-[#0b2a66]')}
+          ${kpiCard('Pending QC', pending, 'In Quarantine', 'border-l-amber-500', 'text-amber-600')}
+          ${kpiCard('Approved Lots', approved, 'Ready for Dispatch', 'border-l-[#6ebc3b]', 'text-emerald-600')}
+          ${kpiCard('Rejected Lots', rejected, 'Blocked / Hold', 'border-l-red-600', 'text-red-600')}
+          ${kpiCard('Dispatched', dispatched, 'Verified scan out', 'border-l-[#1687d9]', 'text-[#1687d9]')}
+        </div>
+
+        ${workflowTrackerHTML()}
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          <div class="xl:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h2 class="text-sm font-bold text-[#0b2a66]">Recent Material Lots</h2>
+              <span class="text-xs text-slate-400">Live Django DB</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Lot ID</th>
+                    <th class="px-4 py-3 font-bold">Material</th>
+                    <th class="px-4 py-3 font-bold">Qty</th>
+                    <th class="px-4 py-3 font-bold">Status</th>
+                    <th class="px-4 py-3 font-bold text-right">Label</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${lots.length === 0 ? `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No lots in database yet. Click "+ Receive Material" to add one.</td></tr>` : lots.slice(0, 8).map(l => `
+                    <tr class="hover:bg-slate-50/80">
+                      <td class="px-4 py-3 font-mono font-bold text-[#0b2a66]">${l.id}</td>
+                      <td class="px-4 py-3">
+                        <div class="font-semibold text-slate-800">${l.material}</div>
+                        <div class="text-[11px] text-slate-400">${l.supplier}</div>
+                      </td>
+                      <td class="px-4 py-3 font-semibold">${l.qty} ${l.unit}</td>
+                      <td class="px-4 py-3">${statusBadge(l.status)}</td>
+                      <td class="px-4 py-3 text-right">
+                        <button onclick="openLabelModal('${l.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px]">Barcode</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h2 class="text-sm font-bold text-[#0b2a66]">Live Wi-Fi &amp; WMS Log</h2>
+              <span class="flex items-center gap-1.5 text-[10px] font-bold text-emerald-600"><span class="w-2 h-2 rounded-full bg-[#6ebc3b] pulse-dot"></span>LIVE</span>
+            </div>
+            <div class="p-4 space-y-3 overflow-y-auto max-h-80">
+              ${activityLog.length === 0 ? `<p class="text-xs text-slate-400 text-center py-6">No transactions logged yet.</p>` : activityLog.map(a => {
+                const dot = a.type === 'approved' ? 'bg-[#6ebc3b]' : a.type === 'rejected' ? 'bg-red-500' : a.type === 'dispatch' ? 'bg-[#1687d9]' : 'bg-amber-500';
+                return `
+                  <div class="flex items-start gap-2.5 text-xs">
+                    <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 ${dot}"></span>
+                    <div class="flex-1">
+                      <p class="text-slate-700 leading-snug">${a.text}</p>
+                      <span class="text-[10px] font-mono text-slate-400">${a.time}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReceiving() {
+      const nextNum = String(lots.length + 1).padStart(3, '0');
+      const suggestedLot = `LOT-2027-${nextNum}`;
+      const materialOptions = erpMaterials.map(m => `<option value="${m.id}">${m.name} (${m.code})</option>`).join('');
+
+      return `
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-[#0b2a66]">Raw Material Receiving</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Steps 1–4: Receive incoming material, scan barcode/QR via Wi-Fi handheld scanner, and record as <strong>Pending QC / Quarantine</strong>.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <h2 class="text-sm font-bold text-[#0b2a66] mb-4">New Material Lot Entry</h2>
+            <form onsubmit="handleReceiveSubmit(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Lot ID *</label>
+                  <div class="flex gap-2">
+                    <input id="recLotId" required value="${suggestedLot}" class="flex-1 px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1687d9]" />
+                    <button type="button" onclick="openScannerModal('receive')" class="px-3 py-2 bg-[#0b2a66] hover:bg-[#1687d9] text-white rounded-xl text-xs font-bold whitespace-nowrap">Scan</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Material (ERP) *</label>
+                  <select id="recMaterial" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#1687d9]">
+                    ${materialOptions || '<option value="">No ERP Materials Found</option>'}
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Supplier Lot #</label>
+                  <input id="recSupplier" placeholder="e.g. SUP-PRC-8842" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1687d9]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Quantity Received *</label>
+                  <input id="recQty" type="number" step="0.001" min="0.001" required value="500" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1687d9]" />
+                </div>
+              </div>
+              <div class="pt-2 flex flex-wrap gap-3">
+                <button type="submit" class="px-5 py-2.5 bg-[#6ebc3b] hover:bg-green-600 text-white text-sm font-bold rounded-xl shadow-sm transition-colors">Sync &amp; Receive to Quarantine</button>
+                <span class="self-center text-xs text-slate-400">Logs immutable Goods Receipt (IN) transaction</span>
+              </div>
+            </form>
+          </div>
+
+          <div class="bg-gradient-to-br from-[#0b2a66] to-[#1687d9] rounded-2xl shadow-md p-5 text-white flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-200">Wi-Fi Handheld Scanner</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold text-[#6ebc3b] border border-white/20">RF Online</span>
+              </div>
+              <div class="relative bg-slate-900/60 border border-white/20 rounded-xl h-32 flex items-center justify-center overflow-hidden mb-4">
+                <div class="scan-line"></div>
+                ${makeBarcodeSVG('SYS-RF-READY', 42)}
+              </div>
+              <p class="text-xs text-blue-100 leading-relaxed">
+                Capture a 1D Barcode or 2D QR Code using your Wi-Fi handheld scanner or manual modal. Data saves directly to Django.
+              </p>
+            </div>
+            <button onclick="openScannerModal('receive')" class="mt-5 w-full py-2.5 bg-[#6ebc3b] hover:bg-green-500 text-white text-sm font-bold rounded-xl shadow-sm transition-colors">
+              Launch Handheld Scanner
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQuarantine() {
+      const qLots = lots.filter(l => l.status === 'Pending QC');
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-[#0b2a66]">Quarantine Area (Pending QC)</h1>
+            <p class="text-xs sm:text-sm text-slate-500">All newly received lots held in quarantine awaiting LIMS/QC laboratory inspection.</p>
+          </div>
+          <button onclick="navigate('qc')" class="px-4 py-2 text-xs font-bold rounded-xl bg-[#0b2a66] hover:bg-[#1687d9] text-white shadow-sm">Open LIMS / QC Workspace →</button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          ${qLots.length === 0 ? `<div class="p-10 text-center text-slate-500 text-sm">No lots currently in Quarantine.</div>` : `
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-amber-50/70 text-amber-900 uppercase text-[10px] tracking-wider border-b border-amber-200">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Lot ID</th>
+                    <th class="px-4 py-3 font-bold">Material &amp; Supplier</th>
+                    <th class="px-4 py-3 font-bold">Quantity</th>
+                    <th class="px-4 py-3 font-bold">Received</th>
+                    <th class="px-4 py-3 font-bold">Status</th>
+                    <th class="px-4 py-3 font-bold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${qLots.map(l => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-4 py-3 font-mono font-bold text-[#0b2a66]">${l.id}</td>
+                      <td class="px-4 py-3">
+                        <div class="font-semibold text-slate-800">${l.material}</div>
+                        <div class="text-[11px] text-slate-400">${l.supplier}</div>
+                      </td>
+                      <td class="px-4 py-3 font-semibold">${l.qty} ${l.unit}</td>
+                      <td class="px-4 py-3 text-slate-500 font-mono text-[11px]">${l.receivedAt}</td>
+                      <td class="px-4 py-3">${statusBadge(l.status)}</td>
+                      <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                        <button onclick="openLabelModal('${l.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Print Label</button>
+                        <button onclick="selectedQcLotId='${l.id}'; navigate('qc')" class="px-2.5 py-1.5 rounded-lg bg-[#1687d9] hover:bg-blue-600 text-white font-semibold">Inspect in QC</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderQC() {
+      const qLots = lots.filter(l => l.status === 'Pending QC');
+      if (!selectedQcLotId && qLots.length > 0) selectedQcLotId = qLots[0].id;
+      const selected = lots.find(l => l.id === selectedQcLotId && l.status === 'Pending QC');
+
+      return `
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-[#0b2a66]">LIMS / QC Approval</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Steps 5–6: Review quarantined lots, record LIMS sample ref/notes, and <strong>Approve</strong> or <strong>Reject</strong> directly into Django.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">Quarantine Queue</h2>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${qLots.length} Pending</span>
+            </div>
+            <div class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
+              ${qLots.length === 0 ? `<div class="p-6 text-center text-xs text-slate-400">All lots processed! Queue is empty.</div>` : qLots.map(l => `
+                <button onclick="selectedQcLotId='${l.id}'; render()" class="w-full text-left p-4 transition-colors ${selectedQcLotId === l.id ? 'bg-blue-50 border-l-4 border-l-[#1687d9]' : 'hover:bg-slate-50'}">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono font-bold text-xs text-[#0b2a66]">${l.id}</span>
+                    <span class="text-[10px] font-semibold text-amber-600">Pending QC</span>
+                  </div>
+                  <div class="text-xs font-semibold text-slate-800 mt-1">${l.material}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${l.qty} ${l.unit} • ${l.supplier}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            ${!selected ? `
+              <div class="h-64 flex flex-col items-center justify-center text-center text-slate-400">
+                <p class="text-sm font-semibold">No Pending QC lot selected</p>
+                <p class="text-xs mt-1">Select a lot from the queue or receive new raw materials.</p>
+              </div>
+            ` : `
+              <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200 mb-4">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h2 class="text-lg font-extrabold font-mono text-[#0b2a66]">${selected.id}</h2>
+                    ${statusBadge(selected.status)}
+                  </div>
+                  <p class="text-sm font-semibold text-slate-700 mt-0.5">${selected.material} — ${selected.qty} ${selected.unit}</p>
+                  <p class="text-xs text-slate-400">Supplier Lot: ${selected.supplier}</p>
+                </div>
+                <button onclick="openLabelModal('${selected.id}')" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700">Preview Barcode</button>
+              </div>
+
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">LIMS Sample Ref / Lab Notes</label>
+                  <textarea id="qcNotes" rows="3" placeholder="e.g. LIMS-2027-104 — All parameters within spec." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1687d9]">${selected.qcNotes || ''}</textarea>
+                </div>
+                <div class="flex flex-wrap gap-3 pt-2">
+                  <button onclick="processQCDecision('${selected.id}', 'Approved')" class="flex-1 sm:flex-none px-6 py-2.5 bg-[#6ebc3b] hover:bg-green-600 text-white text-sm font-bold rounded-xl shadow-sm transition-colors">
+                    ✓ Approve Lot
+                  </button>
+                  <button onclick="processQCDecision('${selected.id}', 'Rejected')" class="flex-1 sm:flex-none px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-xl shadow-sm transition-colors">
+                    ✕ Reject Lot
+                  </button>
+                </div>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRejected() {
+      const rLots = lots.filter(l => l.status === 'Rejected');
+      return `
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-[#0b2a66]">Rejected Lots</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Locked non-conforming lots blocked from dispatch.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          ${rLots.length === 0 ? `<div class="p-10 text-center text-slate-500 text-sm">No rejected lots on record.</div>` : `
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-red-50 text-red-900 uppercase text-[10px] tracking-wider border-b border-red-200">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Lot ID</th>
+                    <th class="px-4 py-3 font-bold">Material</th>
+                    <th class="px-4 py-3 font-bold">LIMS Ref / Notes</th>
+                    <th class="px-4 py-3 font-bold">Disposition</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rLots.map(l => `
+                    <tr class="hover:bg-red-50/30">
+                      <td class="px-4 py-3 font-mono font-bold text-red-700">${l.id}</td>
+                      <td class="px-4 py-3">
+                        <div class="font-semibold text-slate-800">${l.material}</div>
+                        <div class="text-[11px] text-slate-400">${l.supplier} • ${l.qty} ${l.unit}</div>
+                      </td>
+                      <td class="px-4 py-3 text-slate-700">${l.qcNotes || l.rejectionReason}</td>
+                      <td class="px-4 py-3">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-800 border border-red-200">REJ-CAGE-01</span>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderDispatch() {
+      const dispatched = lots.filter(l => l.status === 'Dispatched');
+      const approved = lots.filter(l => l.status === 'Approved');
+      return `
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-[#0b2a66]">Dispatch Verification</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Step 7: Scan approved lot barcode/QR via Wi-Fi scanner. System strictly blocks <strong>Pending QC</strong> and <strong>Rejected</strong> lots.</p>
+        </div>
+
+        ${dispatchAlert ? `
+          <div class="rounded-2xl p-4 border-2 flex items-start gap-3 ${dispatchAlert.type === 'error' ? 'bg-red-50 border-red-500 text-red-800 shake-alert' : 'bg-emerald-50 border-[#6ebc3b] text-emerald-900'}">
+            <div class="flex-1">
+              <div class="font-extrabold text-sm uppercase tracking-wide">${dispatchAlert.title}</div>
+              <div class="text-xs mt-0.5">${dispatchAlert.message}</div>
+            </div>
+            <button onclick="dispatchAlert=null; render()" class="text-xs font-bold opacity-60 hover:opacity-100">Dismiss</button>
+          </div>
+        ` : ''}
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-[#0b2a66]">Scanner Verification</h2>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#1687d9] border border-blue-200">21 CFR Part 11</span>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Destination / Line</label>
+              <input id="dispatchDest" value="Production Line 01 - Mixing" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1687d9]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Scan or Enter Lot ID / QR UUID</label>
+              <div class="flex gap-2">
+                <input id="dispatchScanInput" placeholder="e.g. LOT-2027-001" class="flex-1 px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1687d9]" />
+                <button onclick="verifyAndDispatch(document.getElementById('dispatchScanInput').value)" class="px-4 py-2 bg-[#0b2a66] hover:bg-[#1687d9] text-white text-xs font-bold rounded-xl">Verify</button>
+              </div>
+            </div>
+            <button onclick="openScannerModal('dispatch')" class="w-full py-2.5 bg-[#1687d9] hover:bg-blue-600 text-white text-xs font-bold rounded-xl">
+              Scan with Wi-Fi Handheld
+            </button>
+          </div>
+
+          <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                <h2 class="text-sm font-bold text-[#0b2a66]">Ready for Dispatch (Approved)</h2>
+                <span class="text-xs font-bold text-emerald-600">${approved.length} Lots</span>
+              </div>
+              ${approved.length === 0 ? `<div class="p-6 text-center text-xs text-slate-400">No approved lots waiting for dispatch.</div>` : `
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs">
+                    <tbody class="divide-y divide-slate-100">
+                      ${approved.map(l => `
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3 font-mono font-bold text-[#0b2a66]">${l.id}</td>
+                          <td class="px-4 py-3 font-semibold text-slate-800">${l.material} <span class="text-slate-400 font-normal">(${l.qty} ${l.unit})</span></td>
+                          <td class="px-4 py-3 text-right">
+                            <button onclick="verifyAndDispatch('${l.id}')" class="px-3 py-1.5 rounded-lg bg-[#6ebc3b] hover:bg-green-600 text-white font-bold text-[11px]">Scan &amp; Dispatch</button>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-200">
+                <h2 class="text-sm font-bold text-[#0b2a66]">Dispatched / Consumed Lots</h2>
+              </div>
+              ${dispatched.length === 0 ? `<div class="p-6 text-center text-xs text-slate-400">No dispatched lots yet.</div>` : `
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs">
+                    <tbody class="divide-y divide-slate-100">
+                      ${dispatched.map(l => `
+                        <tr>
+                          <td class="px-4 py-3 font-mono font-bold text-[#1687d9]">${l.id}</td>
+                          <td class="px-4 py-3 font-semibold text-slate-800">${l.material}</td>
+                          <td class="px-4 py-3 text-slate-500 font-mono text-[11px]">${l.status}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      updateBadges();
+      const container = document.getElementById('appView');
+      if (currentView === 'dashboard') container.innerHTML = renderDashboard();
+      else if (currentView === 'receiving') container.innerHTML = renderReceiving();
+      else if (currentView === 'quarantine') container.innerHTML = renderQuarantine();
+      else if (currentView === 'qc') container.innerHTML = renderQC();
+      else if (currentView === 'rejected') container.innerHTML = renderRejected();
+      else if (currentView === 'dispatch') container.innerHTML = renderDispatch();
+    }
+
+    // ---- API-Connected Actions (Real Django Database Persistence) ----
+    async function handleReceiveSubmit(e) {
+      e.preventDefault();
+      const payload = {
+        lot_id: document.getElementById('recLotId').value.trim(),
+        material_id: document.getElementById('recMaterial').value,
+        supplier: document.getElementById('recSupplier').value.trim(),
+        qty: document.getElementById('recQty').value,
+      };
+      const res = await fetch('/wms/api/receive/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showToast('Receive Error', data.error || 'Could not save lot.', 'error');
+        return;
+      }
+      lots.unshift(data.lot);
+      activityLog = data.logs;
+      activeStep = 4;
+      showToast('Saved to Database', `Lot ${data.lot.id} received into Quarantine (Pending QC).`, 'warning');
+      navigate('quarantine');
+    }
+
+    async function processQCDecision(lotId, decision) {
+      const notes = document.getElementById('qcNotes')?.value.trim() || '';
+      const res = await fetch('/wms/api/qc/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+        body: JSON.stringify({ lot_id: lotId, decision, notes }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showToast('QC Error', data.error || 'Update failed.', 'error');
+        return;
+      }
+      lots = lots.map(l => l.id === data.lot.id ? data.lot : l);
+      activityLog = data.logs;
+      activeStep = 6;
+      selectedQcLotId = null;
+      if (decision === 'Rejected') {
+        showToast('Lot Rejected', `${lotId} moved to REJ-CAGE-01 and blocked.`, 'error');
+      } else {
+        showToast('Lot Approved', `${lotId} is now Approved and ready for Dispatch!`, 'success');
+      }
+      render();
+    }
+
+    async function verifyAndDispatch(code) {
+      const q = (code || '').trim();
+      if (!q) {
+        showToast('Scanner Empty', 'Please scan or enter a Lot ID or QR UUID.', 'warning');
+        return;
+      }
+      const dest = document.getElementById('dispatchDest')?.value.trim() || 'Production Floor';
+      const res = await fetch('/wms/api/dispatch/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+        body: JSON.stringify({ code: q, destination: dest }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        dispatchAlert = {
+          type: 'error',
+          title: data.blocked ? `SECURITY BLOCK (${(data.status || '').toUpperCase()})` : 'Scan Error',
+          message: data.error,
+        };
+        showToast('DISPATCH BLOCKED!', data.error, 'error');
+        render();
+        return;
+      }
+      lots = lots.map(l => l.id === data.lot.id ? data.lot : l);
+      activityLog = data.logs;
+      activeStep = 7;
+      dispatchAlert = {
+        type: 'success',
+        title: `VERIFIED & DISPATCHED — ${data.lot.id}`,
+        message: `${data.lot.material} cleared for ${dest}. Database updated.`,
+      };
+      showToast('Dispatch Approved', `${data.lot.id} verified and dispatched!`, 'success');
+      render();
+    }
+
+    // Scanner Modal Controls
+    function openScannerModal(mode) {
+      scannerMode = mode;
+      document.getElementById('scannerModeLabel').textContent = mode === 'dispatch' ? 'Mode: Dispatch Verification' : 'Mode: Raw Material Receiving';
+      document.getElementById('scannerInput').value = '';
+      setScanType(scanType);
+      const modal = document.getElementById('scannerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('scannerInput').focus(), 100);
+    }
+    function closeScannerModal() {
+      const modal = document.getElementById('scannerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    function setScanType(type) {
+      scanType = type;
+      const bBtn = document.getElementById('toggleBarcodeBtn');
+      const qBtn = document.getElementById('toggleQRBtn');
+      if (type === 'barcode') {
+        bBtn.className = 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-[#0b2a66] shadow-sm transition-all';
+        qBtn.className = 'flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-600 transition-all';
+        document.getElementById('scannerVisual').innerHTML = makeBarcodeSVG('SYS-SCAN-2027', 44);
+      } else {
+        qBtn.className = 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-[#0b2a66] shadow-sm transition-all';
+        bBtn.className = 'flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-600 transition-all';
+        document.getElementById('scannerVisual').innerHTML = makeQRSvg();
+      }
+    }
+    function triggerSampleScan() {
+      if (scannerMode === 'dispatch') {
+        const app = lots.find(l => l.status === 'Approved') || lots[0];
+        if (app) document.getElementById('scannerInput').value = app.id;
+      } else {
+        document.getElementById('scannerInput').value = `LOT-2027-${String(lots.length + 1).padStart(3, '0')}`;
+      }
+      processModalScan();
+    }
+    function processModalScan() {
+      const val = document.getElementById('scannerInput').value.trim();
+      if (!val) return;
+      closeScannerModal();
+      if (scannerMode === 'dispatch') {
+        if (currentView !== 'dispatch') navigate('dispatch');
+        verifyAndDispatch(val);
+      } else {
+        if (currentView !== 'receiving') navigate('receiving');
+        const lotInput = document.getElementById('recLotId');
+        if (lotInput) lotInput.value = val;
+        showToast('Wi-Fi Scanner Sync', `Captured: ${val}`, 'info');
+      }
+    }
+
+    // Label Preview Modal
+    function openLabelModal(lotId) {
+      const lot = lots.find(l => l.id === lotId);
+      if (!lot) return;
+      document.getElementById('lblLotId').textContent = lot.id;
+      document.getElementById('lblMaterial').textContent = lot.material;
+      document.getElementById('lblMeta').textContent = `${lot.supplier} • ${lot.qty} ${lot.unit}`;
+      document.getElementById('lblBarcodeSvg').innerHTML = makeBarcodeSVG(lot.id, 44);
+      document.getElementById('lblBarcodeText').textContent = lot.barcode;
+      const badge = document.getElementById('lblStatusBadge');
+      badge.textContent = lot.status;
+      badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full ' + (
+        lot.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' :
+        lot.status === 'Rejected' ? 'bg-red-100 text-red-800' :
+        lot.status === 'Dispatched' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'
+      );
+      const modal = document.getElementById('labelModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeLabelModal() {
+      const modal = document.getElementById('labelModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    navigate('dashboard');
+  </script>
+</body>
+</html>

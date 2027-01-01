@@ -1,0 +1,112 @@
+{% extends "sysportal/pharma_base.html" %}
+{% block title %}All Material Lots | SySCon Suite{% endblock %}
+{% block nav_wms %}active{% endblock %}
+
+{% block content %}
+<style>
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 1.25rem;
+  }
+  .filter-pill {
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-soft);
+    transition: all 0.15s ease;
+  }
+  .filter-pill:hover {
+    border-color: var(--syscon-blue);
+    color: var(--syscon-navy);
+  }
+  .filter-pill.active {
+    background: var(--syscon-navy);
+    border-color: var(--syscon-navy);
+    color: #ffffff;
+  }
+</style>
+
+<div class="page-head">
+  <div>
+    <h1>Material Lots</h1>
+    <p>Complete raw material inventory across quarantine, approved, rejected, and consumed statuses.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="{% url 'wms:dashboard' %}" class="filter-pill" style="border-radius:8px; padding:.55rem .95rem;">&larr; Dashboard</a>
+    <a href="{% url 'wms:receive_lot' %}" class="btn-admin">+ Receive Material Lot</a>
+  </div>
+</div>
+
+<!-- Status Filter Pills -->
+<div class="filter-bar">
+  <a href="{% url 'wms:lot_list' %}" class="filter-pill {% if not current_status %}active{% endif %}">All Lots</a>
+  {% for code, label in status_choices %}
+    <a href="{% url 'wms:lot_list' %}?status={{ code }}"
+       class="filter-pill {% if current_status == code %}active{% endif %}">
+      {{ label }}
+    </a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2>
+      {% if current_status %}
+        Filtered: {{ current_status|title }} Lots ({{ lots|length }})
+      {% else %}
+        All Raw Material Lots ({{ lots|length }})
+      {% endif %}
+    </h2>
+  </div>
+  {% if lots %}
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Lot #</th>
+          <th>Material</th>
+          <th>Supplier Lot</th>
+          <th>Qty Avail / Recv</th>
+          <th>Bin</th>
+          <th>Expiry</th>
+          <th>LIMS Ref</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lot in lots %}
+        <tr>
+          <td><strong>{{ lot.lot_number }}</strong></td>
+          <td>{{ lot.material.name }}</td>
+          <td>{{ lot.supplier_lot|default:"—" }}</td>
+          <td>{{ lot.qty_available }} / {{ lot.qty_received }} {{ lot.material.uom }}</td>
+          <td>{{ lot.bin_location }}</td>
+          <td>{{ lot.expiry_date|default:"—" }}</td>
+          <td>{{ lot.lims_sample_ref|default:"Pending Intake" }}</td>
+          <td>
+            {% if lot.status == "APPROVED" %}
+              <span class="badge ok">Approved</span>
+            {% elif lot.status == "QUARANTINE" %}
+              <span class="badge warn">Quarantine</span>
+            {% elif lot.status == "REJECTED" %}
+              <span class="badge bad">Rejected</span>
+            {% else %}
+              <span class="badge info">{{ lot.get_status_display }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty">No material lots found for this filter.</div>
+  {% endif %}
+</div>
+{% endblock %}
